@@ -10,6 +10,11 @@ import type { ZillowSearchResult } from "@shared/schema";
 let syncInProgress = false;
 let lastSyncTime: string | null = null;
 let syncProgress: string | null = null;
+let lastSyncResult: { imported: number; analyzed: number; failed: number; total: number } | null = null;
+
+function delay(ms: number) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
 
 async function analyzeProperty(propertyId: number) {
   const property = await storage.getProperty(propertyId);
@@ -48,7 +53,7 @@ async function analyzeProperty(propertyId: number) {
   });
 }
 
-async function importZillowResult(result: ZillowSearchResult) {
+async function importResult(result: ZillowSearchResult) {
   const existing = result.zpid ? await storage.getPropertyByZpid(result.zpid) : undefined;
   if (existing) return existing;
 
@@ -69,6 +74,78 @@ async function importZillowResult(result: ZillowSearchResult) {
     zestimate: result.zestimate,
     rentZestimate: result.rentZestimate,
   });
+}
+
+async function runSync() {
+  syncInProgress = true;
+  syncProgress = "Fetching Rutland, VT listings...";
+  lastSyncResult = null;
+
+  try {
+    const searchData = await searchZillowProperties({ location: "Rutland, VT" });
+    const results = searchData.results;
+
+    syncProgress = `Importing ${results.length} properties...`;
+    console.log(`[Sync] Found ${results.length} Rutland properties`);
+
+    let importedCount = 0;
+    let failedImports = 0;
+    const importedProperties = [];
+
+    for (const result of results) {
+      try {
+        const existing = result.zpid ? await storage.getPropertyByZpid(result.zpid) : undefined;
+        if (!existing) {
+          const prop = await importResult(result);
+          importedProperties.push(prop);
+          importedCount++;
+        } else {
+          importedProperties.push(existing);
+        }
+      } catch (err) {
+        failedImports++;
+        console.error(`[Sync] Failed to import ${result.address}:`, err);
+      }
+    }
+
+    let analyzedCount = 0;
+    let failedAnalyses = 0;
+    const unanalyzed = importedProperties.filter(p => !p.isAnalyzed);
+    syncProgress = `Analyzing ${unanalyzed.length} properties...`;
+
+    for (let i = 0; i < unanalyzed.length; i++) {
+      try {
+        syncProgress = `Analyzing property ${i + 1} of ${unanalyzed.length}...`;
+        await analyzeProperty(unanalyzed[i].id);
+        analyzedCount++;
+        if (i < unanalyzed.length - 1) {
+          await delay(1200);
+        }
+      } catch (err) {
+        failedAnalyses++;
+        console.error(`[Sync] Failed to analyze property ${unanalyzed[i].id}:`, err);
+      }
+    }
+
+    const allProps = await storage.getProperties();
+    lastSyncTime = new Date().toISOString();
+    lastSyncResult = {
+      imported: importedCount,
+      analyzed: analyzedCount,
+      failed: failedImports + failedAnalyses,
+      total: allProps.length,
+    };
+
+    const msg = `Synced ${importedCount} new, analyzed ${analyzedCount}` +
+      (lastSyncResult.failed > 0 ? `, ${lastSyncResult.failed} failed` : "");
+    console.log(`[Sync] Complete: ${msg}`);
+  } catch (err: any) {
+    console.error("[Sync] Error:", err);
+    lastSyncResult = { imported: 0, analyzed: 0, failed: 1, total: 0 };
+  } finally {
+    syncProgress = null;
+    syncInProgress = false;
+  }
 }
 
 export async function registerRoutes(
@@ -153,73 +230,27 @@ export async function registerRoutes(
     }
   });
 
-  app.post(api.sync.run.path, async (req, res) => {
+  app.post(api.sync.run.path, async (_req, res) => {
     if (syncInProgress) {
-      return res.json({ imported: 0, analyzed: 0, total: 0, message: "Sync already in progress" });
-    }
-
-    syncInProgress = true;
-    syncProgress = "Fetching listings from Zillow...";
-
-    try {
-      const zillowData = await searchZillowProperties({ location: "Rutland, VT" });
-      const results = zillowData.results;
-
-      syncProgress = `Importing ${results.length} properties...`;
-      console.log(`[Sync] Found ${results.length} Rutland properties from Zillow`);
-
-      let importedCount = 0;
-      const importedProperties = [];
-
-      for (const result of results) {
-        try {
-          const existing = result.zpid ? await storage.getPropertyByZpid(result.zpid) : undefined;
-          if (!existing) {
-            const prop = await importZillowResult(result);
-            importedProperties.push(prop);
-            importedCount++;
-          } else {
-            importedProperties.push(existing);
-          }
-        } catch (err) {
-          console.error(`[Sync] Failed to import ${result.address}:`, err);
-        }
-      }
-
-      let analyzedCount = 0;
-      const unanalyzed = importedProperties.filter(p => !p.isAnalyzed);
-      syncProgress = `Analyzing ${unanalyzed.length} properties...`;
-
-      for (let i = 0; i < unanalyzed.length; i++) {
-        try {
-          syncProgress = `Analyzing property ${i + 1} of ${unanalyzed.length}...`;
-          await analyzeProperty(unanalyzed[i].id);
-          analyzedCount++;
-        } catch (err) {
-          console.error(`[Sync] Failed to analyze property ${unanalyzed[i].id}:`, err);
-        }
-      }
-
-      const allProps = await storage.getProperties();
-      lastSyncTime = new Date().toISOString();
-      syncProgress = null;
-      syncInProgress = false;
-
-      res.json({
-        imported: importedCount,
-        analyzed: analyzedCount,
-        total: allProps.length,
-        message: `Synced ${importedCount} new properties, analyzed ${analyzedCount}`,
+      return res.json({
+        imported: 0,
+        analyzed: 0,
+        total: 0,
+        message: "Sync already in progress, check status for updates",
       });
-    } catch (err: any) {
-      console.error("[Sync] Error:", err);
-      syncProgress = null;
-      syncInProgress = false;
-      res.status(500).json({ message: err.message || "Sync failed" });
     }
+
+    runSync();
+
+    res.json({
+      imported: 0,
+      analyzed: 0,
+      total: 0,
+      message: "Sync started",
+    });
   });
 
-  app.get(api.sync.status.path, async (req, res) => {
+  app.get(api.sync.status.path, async (_req, res) => {
     res.json({
       syncing: syncInProgress,
       lastSync: lastSyncTime,
@@ -237,15 +268,15 @@ export async function registerRoutes(
       const results = await searchZillowProperties({ location, page });
       res.json(results);
     } catch (err: any) {
-      console.error("[Zillow Search] Error:", err);
-      res.status(500).json({ message: err.message || "Failed to search Zillow" });
+      console.error("[Search] Error:", err);
+      res.status(500).json({ message: err.message || "Failed to search" });
     }
   });
 
   app.post(api.zillow.import.path, async (req, res) => {
     try {
       const data = api.zillow.import.input.parse(req.body);
-      const property = await importZillowResult(data);
+      const property = await importResult(data);
       res.status(201).json(property);
     } catch (err) {
       if (err instanceof z.ZodError) {
@@ -254,7 +285,7 @@ export async function registerRoutes(
           field: err.errors[0].path.join('.'),
         });
       }
-      console.error("[Zillow Import] Error:", err);
+      console.error("[Import] Error:", err);
       res.status(400).json({ message: "Failed to import property" });
     }
   });

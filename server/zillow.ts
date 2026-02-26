@@ -1,14 +1,23 @@
 import type { ZillowSearchResult } from "@shared/schema";
 
 const RAPIDAPI_KEY = process.env.RAPIDAPI_KEY;
-const ZILLOW_HOST = "zillow-com1.p.rapidapi.com";
+const REALTY_HOST = "realty-in-us.p.rapidapi.com";
 
-interface ZillowSearchOptions {
+interface SearchOptions {
   location: string;
   page?: number;
+  limit?: number;
 }
 
-export async function searchZillowProperties(options: ZillowSearchOptions): Promise<{
+function parseCityState(location: string): { city: string; stateCode: string } {
+  const parts = location.split(",").map(s => s.trim());
+  return {
+    city: parts[0] || location,
+    stateCode: parts[1] || "VT",
+  };
+}
+
+export async function searchZillowProperties(options: SearchOptions): Promise<{
   results: ZillowSearchResult[];
   totalResults: number;
   totalPages: number;
@@ -17,64 +26,74 @@ export async function searchZillowProperties(options: ZillowSearchOptions): Prom
     throw new Error("RAPIDAPI_KEY is not configured");
   }
 
-  const params = new URLSearchParams({
-    location: options.location,
-    status_type: "ForSale",
-    home_type: "Houses",
-  });
+  const { city, stateCode } = parseCityState(options.location);
+  const limit = options.limit || 42;
+  const offset = ((options.page || 1) - 1) * limit;
 
-  if (options.page && options.page > 1) {
-    params.set("page", String(options.page));
-  }
+  const url = `https://${REALTY_HOST}/properties/v3/list`;
 
-  const url = `https://${ZILLOW_HOST}/propertyExtendedSearch?${params.toString()}`;
-
-  console.log(`[Zillow API] Searching: ${options.location}, page ${options.page || 1}`);
+  console.log(`[Realty API] Searching: ${city}, ${stateCode}, offset ${offset}`);
 
   const response = await fetch(url, {
-    method: "GET",
+    method: "POST",
     headers: {
       "X-RapidAPI-Key": RAPIDAPI_KEY,
-      "X-RapidAPI-Host": ZILLOW_HOST,
+      "X-RapidAPI-Host": REALTY_HOST,
+      "Content-Type": "application/json",
     },
+    body: JSON.stringify({
+      limit,
+      offset,
+      status: ["for_sale"],
+      city,
+      state_code: stateCode,
+      type: ["single_family"],
+      sort: { direction: "desc", field: "list_date" },
+    }),
   });
 
   if (!response.ok) {
     const errorText = await response.text();
-    console.error(`[Zillow API] Error ${response.status}: ${errorText}`);
-    throw new Error(`Zillow API error: ${response.status}`);
+    console.error(`[Realty API] Error ${response.status}: ${errorText}`);
+    throw new Error(`Realty API error: ${response.status}`);
   }
 
   const data = await response.json();
 
-  const props = data.props || [];
-  const totalResults = data.totalResultCount || props.length;
-  const totalPages = data.totalPages || 1;
+  const homeSearch = data.data?.home_search;
+  const rawResults = homeSearch?.results || [];
+  const totalResults = homeSearch?.total || rawResults.length;
+  const totalPages = Math.ceil(totalResults / limit);
 
-  const results: ZillowSearchResult[] = props
-    .filter((prop: any) => prop.zpid && prop.price && prop.price > 0)
-    .map((prop: any) => {
-      const addr = prop.address || {};
+  const results: ZillowSearchResult[] = rawResults
+    .filter((r: any) => r.property_id && r.list_price && r.list_price > 0)
+    .map((r: any) => {
+      const desc = r.description || {};
+      const addr = r.location?.address || {};
+      const photoUrl = r.primary_photo?.href
+        ? r.primary_photo.href.replace("s.jpg", "od-w480_h360_x2.jpg")
+        : null;
+
       return {
-        zpid: String(prop.zpid),
-        address: typeof addr === "string" ? addr : (addr.streetAddress || prop.streetAddress || "Unknown Address"),
-        city: addr.city || prop.city || "Unknown",
-        state: addr.state || prop.state || "Unknown",
-        zip: addr.zipcode || prop.zipcode || "00000",
-        price: prop.price,
-        bedrooms: typeof prop.bedrooms === "number" ? prop.bedrooms : null,
-        bathrooms: typeof prop.bathrooms === "number" ? prop.bathrooms : null,
-        livingArea: typeof prop.livingArea === "number" ? prop.livingArea : null,
-        lotSize: typeof (prop.lotAreaValue ?? prop.lotSize) === "number" ? (prop.lotAreaValue ?? prop.lotSize) : null,
-        homeType: prop.homeType || null,
-        yearBuilt: typeof prop.yearBuilt === "number" ? prop.yearBuilt : null,
-        imageUrl: prop.imgSrc || null,
-        zestimate: typeof prop.zestimate === "number" ? prop.zestimate : null,
-        rentZestimate: typeof prop.rentZestimate === "number" ? prop.rentZestimate : null,
+        zpid: String(r.property_id),
+        address: addr.line || "Unknown Address",
+        city: addr.city || city,
+        state: addr.state_code || stateCode,
+        zip: addr.postal_code || "00000",
+        price: r.list_price,
+        bedrooms: typeof desc.beds === "number" ? desc.beds : null,
+        bathrooms: typeof desc.baths === "number" ? desc.baths : null,
+        livingArea: typeof desc.sqft === "number" ? desc.sqft : null,
+        lotSize: typeof desc.lot_sqft === "number" ? desc.lot_sqft : null,
+        homeType: desc.type || null,
+        yearBuilt: typeof desc.year_built === "number" ? desc.year_built : null,
+        imageUrl: photoUrl,
+        zestimate: null,
+        rentZestimate: null,
       };
     });
 
-  console.log(`[Zillow API] Found ${results.length} properties (${totalResults} total)`);
+  console.log(`[Realty API] Found ${results.length} properties (${totalResults} total)`);
 
   return { results, totalResults, totalPages };
 }

@@ -3,7 +3,7 @@ import { api, buildUrl, type PropertyInput } from "@shared/routes";
 import type { ZillowSearchResult } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 
-export function useProperties() {
+export function useProperties(refetchInterval?: number | false) {
   return useQuery({
     queryKey: [api.properties.list.path],
     queryFn: async () => {
@@ -11,6 +11,7 @@ export function useProperties() {
       if (!res.ok) throw new Error("Failed to fetch properties");
       return api.properties.list.responses[200].parse(await res.json());
     },
+    refetchInterval: refetchInterval || false,
   });
 }
 
