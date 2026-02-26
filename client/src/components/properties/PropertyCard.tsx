@@ -1,5 +1,5 @@
 import { Link } from "wouter";
-import { MapPin, TrendingUp, BedDouble, Bath, Ruler } from "lucide-react";
+import { MapPin, TrendingUp, BedDouble, Bath, Ruler, Trees } from "lucide-react";
 import { formatCurrency, formatPercent } from "@/lib/formatters";
 import type { PropertyResponse } from "@shared/routes";
 import { Badge } from "@/components/ui/badge";
@@ -8,8 +8,16 @@ interface PropertyCardProps {
   property: PropertyResponse;
 }
 
+function formatAcres(lotSizeSqft: number | null | undefined): string | null {
+  if (lotSizeSqft == null || lotSizeSqft <= 0) return null;
+  const acres = lotSizeSqft / 43560;
+  if (acres < 0.01) return null;
+  return acres < 1 ? `${acres.toFixed(2)} ac` : `${acres.toFixed(1)} ac`;
+}
+
 export function PropertyCard({ property }: PropertyCardProps) {
   const fallbackImage = "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=800&h=600&fit=crop";
+  const acreage = formatAcres(property.lotSize);
 
   return (
     <Link href={`/properties/${property.id}`} className="group block" data-testid={`card-property-${property.id}`}>
@@ -52,25 +60,28 @@ export function PropertyCard({ property }: PropertyCardProps) {
             </p>
           </div>
 
-          {(property.bedrooms || property.bathrooms || property.livingArea) && (
-            <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground mb-3">
-              {property.bedrooms != null && (
-                <span className="flex items-center gap-1">
-                  <BedDouble className="h-3 w-3" /> {property.bedrooms} bd
-                </span>
-              )}
-              {property.bathrooms != null && (
-                <span className="flex items-center gap-1">
-                  <Bath className="h-3 w-3" /> {Number(property.bathrooms)} ba
-                </span>
-              )}
-              {property.livingArea != null && (
-                <span className="flex items-center gap-1">
-                  <Ruler className="h-3 w-3" /> {property.livingArea.toLocaleString()} sqft
-                </span>
-              )}
-            </div>
-          )}
+          <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground mb-3">
+            {property.bedrooms != null && (
+              <span className="flex items-center gap-1" data-testid={`text-beds-${property.id}`}>
+                <BedDouble className="h-3 w-3" /> {property.bedrooms} bd
+              </span>
+            )}
+            {property.bathrooms != null && (
+              <span className="flex items-center gap-1" data-testid={`text-baths-${property.id}`}>
+                <Bath className="h-3 w-3" /> {Number(property.bathrooms)} ba
+              </span>
+            )}
+            {property.livingArea != null && (
+              <span className="flex items-center gap-1">
+                <Ruler className="h-3 w-3" /> {property.livingArea.toLocaleString()} sqft
+              </span>
+            )}
+            {acreage && (
+              <span className="flex items-center gap-1" data-testid={`text-acreage-${property.id}`}>
+                <Trees className="h-3 w-3" /> {acreage}
+              </span>
+            )}
+          </div>
           
           <div className="mt-auto pt-4 border-t flex justify-between items-center text-sm">
             <div className="flex flex-col">

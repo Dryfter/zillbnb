@@ -1,5 +1,6 @@
 import { AppLayout } from "@/components/layout/AppLayout";
 import { PropertyCard } from "@/components/properties/PropertyCard";
+import { PropertyFilters, applyFilters, defaultFilters, type PropertyFilterValues } from "@/components/properties/PropertyFilters";
 import { useProperties } from "@/hooks/use-properties";
 import { Building2, RefreshCw, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -7,11 +8,12 @@ import { motion } from "framer-motion";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState, useMemo } from "react";
 
 export default function Dashboard() {
   const { toast } = useToast();
   const hasAutoSynced = useRef(false);
+  const [filters, setFilters] = useState<PropertyFilterValues>(defaultFilters);
 
   const { data: syncStatus } = useQuery<{
     syncing: boolean;
@@ -25,6 +27,11 @@ export default function Dashboard() {
   const isSyncing = syncStatus?.syncing ?? false;
 
   const { data: properties, isLoading, error } = useProperties(isSyncing ? 3000 : false);
+
+  const filteredProperties = useMemo(() => {
+    if (!properties) return [];
+    return applyFilters(properties, filters);
+  }, [properties, filters]);
 
   const syncMutation = useMutation({
     mutationFn: async () => {
@@ -63,7 +70,7 @@ export default function Dashboard() {
 
   return (
     <AppLayout>
-      <div className="mb-8 md:mb-12 flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <div className="mb-6 md:mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <h1 className="text-3xl md:text-4xl font-bold font-display tracking-tight text-foreground mb-2" data-testid="text-page-title">
             Rutland, VT Listings
@@ -143,18 +150,41 @@ export default function Dashboard() {
           </Button>
         </motion.div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8" data-testid="grid-properties">
-          {properties?.map((property, i) => (
-            <motion.div
-              key={property.id}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.05, duration: 0.4, ease: "easeOut" }}
-            >
-              <PropertyCard property={property} />
-            </motion.div>
-          ))}
-        </div>
+        <>
+          <PropertyFilters
+            filters={filters}
+            onChange={setFilters}
+            totalCount={properties?.length || 0}
+            filteredCount={filteredProperties.length}
+          />
+
+          {filteredProperties.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-16 text-center" data-testid="status-no-results">
+              <p className="text-muted-foreground text-lg mb-2">No properties match your filters.</p>
+              <Button
+                variant="outline"
+                onClick={() => setFilters(defaultFilters)}
+                className="gap-1"
+                data-testid="button-clear-filters-empty"
+              >
+                Clear all filters
+              </Button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8" data-testid="grid-properties">
+              {filteredProperties.map((property, i) => (
+                <motion.div
+                  key={property.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: i * 0.03, duration: 0.3, ease: "easeOut" }}
+                >
+                  <PropertyCard property={property} />
+                </motion.div>
+              ))}
+            </div>
+          )}
+        </>
       )}
     </AppLayout>
   );
