@@ -28,6 +28,12 @@ export default function Dashboard() {
 
   const { data: properties, isLoading, error } = useProperties(isSyncing ? 3000 : false);
 
+  const availableTowns = useMemo(() => {
+    if (!properties) return [];
+    const towns = [...new Set(properties.map((p: any) => p.city).filter(Boolean))].sort();
+    return towns as string[];
+  }, [properties]);
+
   const filteredProperties = useMemo(() => {
     if (!properties) return [];
     return applyFilters(properties, filters);
@@ -156,6 +162,7 @@ export default function Dashboard() {
             onChange={setFilters}
             totalCount={properties?.length || 0}
             filteredCount={filteredProperties.length}
+            availableTowns={availableTowns}
           />
 
           {filteredProperties.length === 0 ? (

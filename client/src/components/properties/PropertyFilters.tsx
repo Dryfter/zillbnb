@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Filter, X, ChevronDown, ChevronUp } from "lucide-react";
+import { useState, useMemo } from "react";
+import { Filter, X, ChevronDown, ChevronUp, Check, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,10 +10,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Slider } from "@/components/ui/slider";
 import { Badge } from "@/components/ui/badge";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 
 export interface PropertyFilterValues {
+  towns: string[];
   minBedrooms: number | null;
   maxBedrooms: number | null;
   minCoc: number | null;
@@ -29,6 +34,7 @@ export interface PropertyFilterValues {
 }
 
 export const defaultFilters: PropertyFilterValues = {
+  towns: [],
   minBedrooms: null,
   maxBedrooms: null,
   minCoc: null,
@@ -48,9 +54,86 @@ interface PropertyFiltersProps {
   onChange: (filters: PropertyFilterValues) => void;
   totalCount: number;
   filteredCount: number;
+  availableTowns: string[];
 }
 
-export function PropertyFilters({ filters, onChange, totalCount, filteredCount }: PropertyFiltersProps) {
+function TownMultiSelect({
+  selected,
+  options,
+  onChange,
+}: {
+  selected: string[];
+  options: string[];
+  onChange: (towns: string[]) => void;
+}) {
+  const [open, setOpen] = useState(false);
+
+  const toggle = (town: string) => {
+    if (selected.includes(town)) {
+      onChange(selected.filter((t) => t !== town));
+    } else {
+      onChange([...selected, town]);
+    }
+  };
+
+  const label =
+    selected.length === 0
+      ? "All towns"
+      : selected.length === 1
+        ? selected[0]
+        : `${selected.length} towns`;
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          className="flex h-9 w-full items-center justify-between rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm ring-offset-background focus:outline-none focus:ring-1 focus:ring-ring"
+          data-testid="button-town-select"
+        >
+          <span className="flex items-center gap-1.5 truncate">
+            <MapPin className="h-3 w-3 text-muted-foreground shrink-0" />
+            <span className={selected.length === 0 ? "text-muted-foreground" : ""}>{label}</span>
+          </span>
+          <ChevronDown className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent className="w-56 p-1" align="start">
+        <div className="space-y-0.5">
+          {options.map((town) => {
+            const isSelected = selected.includes(town);
+            return (
+              <button
+                key={town}
+                onClick={() => toggle(town)}
+                className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-muted ${isSelected ? "font-medium" : ""}`}
+                data-testid={`option-town-${town.replace(/\s+/g, "-").toLowerCase()}`}
+              >
+                <div
+                  className={`h-4 w-4 rounded border flex items-center justify-center shrink-0 transition-colors ${isSelected ? "bg-primary border-primary" : "border-input"}`}
+                >
+                  {isSelected && <Check className="h-3 w-3 text-primary-foreground" />}
+                </div>
+                {town}
+              </button>
+            );
+          })}
+          {selected.length > 0 && (
+            <button
+              onClick={() => onChange([])}
+              className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm text-muted-foreground hover:bg-muted border-t mt-1 pt-1.5"
+              data-testid="button-clear-towns"
+            >
+              <X className="h-3 w-3" />
+              Clear town filter
+            </button>
+          )}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+export function PropertyFilters({ filters, onChange, totalCount, filteredCount, availableTowns }: PropertyFiltersProps) {
   const [expanded, setExpanded] = useState(false);
 
   const update = (partial: Partial<PropertyFilterValues>) => {
@@ -58,6 +141,7 @@ export function PropertyFilters({ filters, onChange, totalCount, filteredCount }
   };
 
   const activeFilterCount = [
+    filters.towns.length > 0,
     filters.minBedrooms != null || filters.maxBedrooms != null,
     filters.minCoc != null || filters.maxCoc != null,
     filters.minRevenue != null || filters.maxRevenue != null,
@@ -97,7 +181,16 @@ export function PropertyFilters({ filters, onChange, totalCount, filteredCount }
 
       {expanded && (
         <div className="px-4 pb-4 space-y-5">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+            <div className="space-y-2">
+              <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Town</Label>
+              <TownMultiSelect
+                selected={filters.towns}
+                options={availableTowns}
+                onChange={(towns) => update({ towns })}
+              />
+            </div>
+
             <div className="space-y-2">
               <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Bedrooms</Label>
               <div className="flex gap-2">
@@ -283,6 +376,8 @@ export function applyFilters(
   filters: PropertyFilterValues
 ): any[] {
   let filtered = properties.filter((p) => {
+    if (filters.towns.length > 0 && !filters.towns.includes(p.city)) return false;
+
     if (filters.minBedrooms != null && (p.bedrooms == null || p.bedrooms < filters.minBedrooms)) return false;
     if (filters.maxBedrooms != null && (p.bedrooms == null || p.bedrooms > filters.maxBedrooms)) return false;
 
