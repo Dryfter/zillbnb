@@ -1,6 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Building, Plus, Search } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Building } from "lucide-react";
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
@@ -15,49 +14,16 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                 <div className="bg-primary text-primary-foreground p-1.5 rounded-lg">
                   <Building className="h-5 w-5" />
                 </div>
-                <span className="font-display font-bold text-lg hidden sm:inline-block">
+                <span className="font-display font-bold text-lg" data-testid="text-app-name">
                   ZillBNB
                 </span>
               </Link>
-              
-              <nav className="hidden md:flex items-center gap-1">
-                <Link 
-                  href="/" 
-                  className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
-                    location === "/" 
-                      ? "bg-secondary text-secondary-foreground" 
-                      : "text-muted-foreground hover:bg-secondary/50 hover:text-foreground"
-                  }`}
-                  data-testid="link-dashboard"
-                >
-                  Dashboard
-                </Link>
-                <Link 
-                  href="/search" 
-                  className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
-                    location === "/search" 
-                      ? "bg-secondary text-secondary-foreground" 
-                      : "text-muted-foreground hover:bg-secondary/50 hover:text-foreground"
-                  }`}
-                  data-testid="link-search"
-                >
-                  Search Zillow
-                </Link>
-              </nav>
             </div>
 
             <div className="flex items-center gap-3">
-              <Link href="/search">
-                <Button variant="outline" size="sm" className="gap-2 rounded-full px-4 md:hidden" data-testid="button-search-mobile">
-                  <Search className="h-4 w-4" />
-                </Button>
-              </Link>
-              <Link href="/new">
-                <Button variant="default" size="sm" className="gap-2 rounded-full px-4 shadow-sm" data-testid="button-add-property">
-                  <Plus className="h-4 w-4" />
-                  <span className="hidden sm:inline">Add Property</span>
-                </Button>
-              </Link>
+              <span className="text-sm text-muted-foreground hidden sm:inline" data-testid="text-tagline">
+                Rutland, VT STR Analysis
+              </span>
             </div>
           </div>
         </div>
@@ -69,7 +35,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       
       <footer className="border-t py-8 mt-auto">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-sm text-muted-foreground">
-          <p>© {new Date().getFullYear()} ZillBNB. Short-term rental investment analysis.</p>
+          <p>ZillBNB - Short-term rental investment analysis.</p>
         </div>
       </footer>
     </div>

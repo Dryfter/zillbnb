@@ -5,9 +5,11 @@ import { eq } from "drizzle-orm";
 export interface IStorage {
   getProperties(): Promise<Property[]>;
   getProperty(id: number): Promise<Property | undefined>;
+  getPropertyByZpid(zpid: string): Promise<Property | undefined>;
   createProperty(property: InsertProperty): Promise<Property>;
   updateProperty(id: number, updates: UpdatePropertyRequest): Promise<Property | undefined>;
   deleteProperty(id: number): Promise<void>;
+  clearAllProperties(): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -17,6 +19,11 @@ export class DatabaseStorage implements IStorage {
 
   async getProperty(id: number): Promise<Property | undefined> {
     const [property] = await db.select().from(properties).where(eq(properties.id, id));
+    return property;
+  }
+
+  async getPropertyByZpid(zpid: string): Promise<Property | undefined> {
+    const [property] = await db.select().from(properties).where(eq(properties.zpid, zpid));
     return property;
   }
 
@@ -35,6 +42,10 @@ export class DatabaseStorage implements IStorage {
 
   async deleteProperty(id: number): Promise<void> {
     await db.delete(properties).where(eq(properties.id, id));
+  }
+
+  async clearAllProperties(): Promise<void> {
+    await db.delete(properties);
   }
 }
 

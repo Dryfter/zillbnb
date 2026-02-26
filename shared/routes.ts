@@ -68,6 +68,32 @@ export const api = {
       },
     },
   },
+  sync: {
+    run: {
+      method: 'POST' as const,
+      path: '/api/sync' as const,
+      responses: {
+        200: z.object({
+          imported: z.number(),
+          analyzed: z.number(),
+          total: z.number(),
+          message: z.string(),
+        }),
+        500: errorSchemas.internal,
+      },
+    },
+    status: {
+      method: 'GET' as const,
+      path: '/api/sync/status' as const,
+      responses: {
+        200: z.object({
+          syncing: z.boolean(),
+          lastSync: z.string().nullable(),
+          progress: z.string().nullable(),
+        }),
+      },
+    },
+  },
   zillow: {
     search: {
       method: 'GET' as const,
