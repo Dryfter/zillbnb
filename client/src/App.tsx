@@ -5,12 +5,18 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 
+import Dashboard from "@/pages/Dashboard";
+import PropertyDetails from "@/pages/PropertyDetails";
+import PropertyCreate from "@/pages/PropertyCreate";
+import PropertyEdit from "@/pages/PropertyEdit";
+
 function Router() {
   return (
     <Switch>
-      {/* Add pages below */}
-      {/* <Route path="/" component={Home}/> */}
-      {/* Fallback to 404 */}
+      <Route path="/" component={Dashboard} />
+      <Route path="/new" component={PropertyCreate} />
+      <Route path="/properties/:id" component={PropertyDetails} />
+      <Route path="/properties/:id/edit" component={PropertyEdit} />
       <Route component={NotFound} />
     </Switch>
   );
