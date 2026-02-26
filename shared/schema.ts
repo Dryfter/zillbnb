@@ -10,23 +10,36 @@ export const properties = pgTable("properties", {
   zip: text("zip").notNull(),
   listingPrice: integer("listing_price").notNull(),
   imageUrl: text("image_url"),
-  
-  // Financial & Analysis
+
+  bedrooms: integer("bedrooms"),
+  bathrooms: numeric("bathrooms", { precision: 3, scale: 1 }),
+  livingArea: integer("living_area"),
+  lotSize: integer("lot_size"),
+  homeType: text("home_type"),
+  yearBuilt: integer("year_built"),
+  zpid: text("zpid"),
+  zestimate: integer("zestimate"),
+  rentZestimate: integer("rent_zestimate"),
+
   isAnalyzed: boolean("is_analyzed").default(false).notNull(),
   estimatedAnnualRevenue: integer("estimated_annual_revenue"),
   estimatedOperatingExpenses: integer("estimated_operating_expenses"),
   cashOnCashReturn: numeric("cash_on_cash_return", { precision: 5, scale: 2 }),
-  
+  averageDailyRate: numeric("average_daily_rate", { precision: 7, scale: 2 }),
+  occupancyRate: numeric("occupancy_rate", { precision: 5, scale: 2 }),
+
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-export const insertPropertySchema = createInsertSchema(properties).omit({ 
-  id: true, 
+export const insertPropertySchema = createInsertSchema(properties).omit({
+  id: true,
   createdAt: true,
   isAnalyzed: true,
   estimatedAnnualRevenue: true,
   estimatedOperatingExpenses: true,
-  cashOnCashReturn: true
+  cashOnCashReturn: true,
+  averageDailyRate: true,
+  occupancyRate: true,
 });
 
 export type Property = typeof properties.$inferSelect;
@@ -37,3 +50,23 @@ export type UpdatePropertyRequest = Partial<InsertProperty>;
 
 export type PropertyResponse = Property;
 export type PropertiesListResponse = Property[];
+
+export const zillowSearchResultSchema = z.object({
+  zpid: z.string(),
+  address: z.string(),
+  city: z.string(),
+  state: z.string(),
+  zip: z.string(),
+  price: z.number(),
+  bedrooms: z.number().nullable(),
+  bathrooms: z.number().nullable(),
+  livingArea: z.number().nullable(),
+  lotSize: z.number().nullable(),
+  homeType: z.string().nullable(),
+  yearBuilt: z.number().nullable(),
+  imageUrl: z.string().nullable(),
+  zestimate: z.number().nullable(),
+  rentZestimate: z.number().nullable(),
+});
+
+export type ZillowSearchResult = z.infer<typeof zillowSearchResultSchema>;

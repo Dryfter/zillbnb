@@ -9,12 +9,14 @@ import Dashboard from "@/pages/Dashboard";
 import PropertyDetails from "@/pages/PropertyDetails";
 import PropertyCreate from "@/pages/PropertyCreate";
 import PropertyEdit from "@/pages/PropertyEdit";
+import ZillowSearch from "@/pages/ZillowSearch";
 
 function Router() {
   return (
     <Switch>
       <Route path="/" component={Dashboard} />
       <Route path="/new" component={PropertyCreate} />
+      <Route path="/search" component={ZillowSearch} />
       <Route path="/properties/:id" component={PropertyDetails} />
       <Route path="/properties/:id/edit" component={PropertyEdit} />
       <Route component={NotFound} />

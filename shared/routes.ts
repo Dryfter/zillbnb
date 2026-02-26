@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { insertPropertySchema, properties } from './schema';
+import { insertPropertySchema, properties, zillowSearchResultSchema } from './schema';
 
 export const errorSchemas = {
   validation: z.object({
@@ -66,7 +66,34 @@ export const api = {
         404: errorSchemas.notFound,
         500: errorSchemas.internal,
       },
-    }
+    },
+  },
+  zillow: {
+    search: {
+      method: 'GET' as const,
+      path: '/api/zillow/search' as const,
+      input: z.object({
+        location: z.string(),
+        page: z.coerce.number().optional(),
+      }),
+      responses: {
+        200: z.object({
+          results: z.array(zillowSearchResultSchema),
+          totalResults: z.number(),
+          totalPages: z.number(),
+        }),
+        500: errorSchemas.internal,
+      },
+    },
+    import: {
+      method: 'POST' as const,
+      path: '/api/zillow/import' as const,
+      input: zillowSearchResultSchema,
+      responses: {
+        201: z.custom<typeof properties.$inferSelect>(),
+        400: errorSchemas.validation,
+      },
+    },
   },
 };
 

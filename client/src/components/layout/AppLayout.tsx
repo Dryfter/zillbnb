@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Home, Building, Plus } from "lucide-react";
+import { Building, Plus, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
@@ -28,15 +28,32 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                       ? "bg-secondary text-secondary-foreground" 
                       : "text-muted-foreground hover:bg-secondary/50 hover:text-foreground"
                   }`}
+                  data-testid="link-dashboard"
                 >
                   Dashboard
+                </Link>
+                <Link 
+                  href="/search" 
+                  className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                    location === "/search" 
+                      ? "bg-secondary text-secondary-foreground" 
+                      : "text-muted-foreground hover:bg-secondary/50 hover:text-foreground"
+                  }`}
+                  data-testid="link-search"
+                >
+                  Search Zillow
                 </Link>
               </nav>
             </div>
 
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-3">
+              <Link href="/search">
+                <Button variant="outline" size="sm" className="gap-2 rounded-full px-4 md:hidden" data-testid="button-search-mobile">
+                  <Search className="h-4 w-4" />
+                </Button>
+              </Link>
               <Link href="/new">
-                <Button variant="default" size="sm" className="gap-2 rounded-full px-4 shadow-sm">
+                <Button variant="default" size="sm" className="gap-2 rounded-full px-4 shadow-sm" data-testid="button-add-property">
                   <Plus className="h-4 w-4" />
                   <span className="hidden sm:inline">Add Property</span>
                 </Button>
@@ -52,7 +69,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       
       <footer className="border-t py-8 mt-auto">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-sm text-muted-foreground">
-          <p>© {new Date().getFullYear()} ZillBNB. Clean, minimal analysis.</p>
+          <p>© {new Date().getFullYear()} ZillBNB. Short-term rental investment analysis.</p>
         </div>
       </footer>
     </div>

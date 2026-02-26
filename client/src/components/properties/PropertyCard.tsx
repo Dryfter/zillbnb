@@ -1,5 +1,5 @@
 import { Link } from "wouter";
-import { MapPin, TrendingUp, DollarSign } from "lucide-react";
+import { MapPin, TrendingUp, BedDouble, Bath, Ruler } from "lucide-react";
 import { formatCurrency, formatPercent } from "@/lib/formatters";
 import type { PropertyResponse } from "@shared/routes";
 import { Badge } from "@/components/ui/badge";
@@ -9,14 +9,12 @@ interface PropertyCardProps {
 }
 
 export function PropertyCard({ property }: PropertyCardProps) {
-  // Unsplash fallback for properties without images
   const fallbackImage = "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=800&h=600&fit=crop";
 
   return (
-    <Link href={`/properties/${property.id}`} className="group block">
+    <Link href={`/properties/${property.id}`} className="group block" data-testid={`card-property-${property.id}`}>
       <div className="h-full bg-card rounded-2xl border border-border/50 overflow-hidden transition-all duration-300 hover:shadow-lg hover:shadow-black/5 hover:-translate-y-1 flex flex-col">
         <div className="relative aspect-[4/3] overflow-hidden bg-muted">
-          {/* landing page hero scenic mountain landscape */}
           <img
             src={property.imageUrl || fallbackImage}
             alt={property.address}
@@ -39,32 +37,52 @@ export function PropertyCard({ property }: PropertyCardProps) {
           </div>
           
           <div className="absolute bottom-4 left-4 right-4">
-            <h3 className="text-white font-display font-bold text-xl drop-shadow-md">
+            <h3 className="text-white font-display font-bold text-xl drop-shadow-md" data-testid={`text-price-${property.id}`}>
               {formatCurrency(property.listingPrice)}
             </h3>
           </div>
         </div>
         
         <div className="p-5 flex flex-col flex-1">
-          <div className="flex items-start gap-2 text-muted-foreground mb-4">
+          <div className="flex items-start gap-2 text-muted-foreground mb-2">
             <MapPin className="w-4 h-4 mt-0.5 shrink-0" />
             <p className="text-sm font-medium leading-tight">
               <span className="text-foreground block mb-0.5">{property.address}</span>
               {property.city}, {property.state} {property.zip}
             </p>
           </div>
+
+          {(property.bedrooms || property.bathrooms || property.livingArea) && (
+            <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground mb-3">
+              {property.bedrooms != null && (
+                <span className="flex items-center gap-1">
+                  <BedDouble className="h-3 w-3" /> {property.bedrooms} bd
+                </span>
+              )}
+              {property.bathrooms != null && (
+                <span className="flex items-center gap-1">
+                  <Bath className="h-3 w-3" /> {Number(property.bathrooms)} ba
+                </span>
+              )}
+              {property.livingArea != null && (
+                <span className="flex items-center gap-1">
+                  <Ruler className="h-3 w-3" /> {property.livingArea.toLocaleString()} sqft
+                </span>
+              )}
+            </div>
+          )}
           
           <div className="mt-auto pt-4 border-t flex justify-between items-center text-sm">
             <div className="flex flex-col">
               <span className="text-muted-foreground text-xs uppercase tracking-wider font-semibold">Est. Rev</span>
-              <span className="font-semibold text-foreground">
+              <span className="font-semibold text-foreground" data-testid={`text-revenue-${property.id}`}>
                 {property.isAnalyzed ? formatCurrency(property.estimatedAnnualRevenue) : "---"}
               </span>
             </div>
             <div className="h-8 w-px bg-border"></div>
             <div className="flex flex-col items-end">
               <span className="text-muted-foreground text-xs uppercase tracking-wider font-semibold">CoC Return</span>
-              <span className={`font-semibold ${property.isAnalyzed && Number(property.cashOnCashReturn) > 5 ? 'text-emerald-600' : 'text-foreground'}`}>
+              <span className={`font-semibold ${property.isAnalyzed && Number(property.cashOnCashReturn) > 5 ? 'text-emerald-600' : 'text-foreground'}`} data-testid={`text-coc-${property.id}`}>
                 {property.isAnalyzed ? formatPercent(property.cashOnCashReturn) : "---"}
               </span>
             </div>
