@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { 
   ArrowLeft, MapPin, Building, Sparkles, AlertCircle, 
   Trash2, Pencil, BarChart3, TrendingUp, DollarSign, Activity,
-  BedDouble, Bath, Ruler, Calendar, Home
+  BedDouble, Bath, Ruler, Calendar, Home, ExternalLink, Info, Trees
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -20,6 +20,20 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+
+function buildListingUrl(property: any): string | null {
+  if (!property.zpid) return null;
+  const slug = property.address.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/-+$/, "");
+  const city = property.city.toLowerCase().replace(/\s+/g, "-");
+  const state = property.state;
+  const zip = property.zip;
+  return `https://www.realtor.com/realestateandhomes-detail/${slug}_${city}_${state}_${zip}`;
+}
 
 export default function PropertyDetails() {
   const [, params] = useRoute("/properties/:id");
@@ -69,6 +83,12 @@ export default function PropertyDetails() {
     setLocation("/");
   };
 
+  const listingUrl = buildListingUrl(property);
+  const acreage = property.lotSize ? (property.lotSize / 43560) : null;
+  const formattedAcreage = acreage != null && acreage > 0.01
+    ? (acreage < 1 ? `${acreage.toFixed(2)} acres` : `${acreage.toFixed(1)} acres`)
+    : null;
+
   return (
     <AppLayout>
       <div className="mb-6">
@@ -89,7 +109,15 @@ export default function PropertyDetails() {
           </div>
         </div>
         
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 flex-wrap">
+          {listingUrl && (
+            <a href={listingUrl} target="_blank" rel="noopener noreferrer">
+              <Button variant="outline" className="rounded-full gap-2" data-testid="button-view-listing">
+                <ExternalLink className="h-4 w-4" />
+                View Listing
+              </Button>
+            </a>
+          )}
           <Link href={`/properties/${id}/edit`}>
             <Button variant="outline" className="rounded-full gap-2" data-testid="button-edit">
               <Pencil className="h-4 w-4" />
@@ -171,6 +199,14 @@ export default function PropertyDetails() {
                   <p className="text-lg font-medium" data-testid="text-sqft">{property.livingArea.toLocaleString()}</p>
                 </div>
               )}
+              {formattedAcreage && (
+                <div className="space-y-1">
+                  <p className="text-sm font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-1">
+                    <Trees className="h-3.5 w-3.5" /> Lot Size
+                  </p>
+                  <p className="text-lg font-medium" data-testid="text-lot-acreage">{formattedAcreage}</p>
+                </div>
+              )}
               {property.yearBuilt != null && (
                 <div className="space-y-1">
                   <p className="text-sm font-medium text-muted-foreground uppercase tracking-wider flex items-center gap-1">
@@ -196,6 +232,21 @@ export default function PropertyDetails() {
                 <p className="text-lg font-medium">{property.zip}</p>
               </div>
             </div>
+
+            {listingUrl && (
+              <div className="mt-6 pt-6 border-t border-border/50">
+                <a
+                  href={listingUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 text-primary hover:underline font-medium text-sm"
+                  data-testid="link-listing"
+                >
+                  <ExternalLink className="h-4 w-4" />
+                  View full listing on Realtor.com
+                </a>
+              </div>
+            )}
 
             {(property.zestimate || property.rentZestimate) && (
               <div className="mt-6 pt-6 border-t border-border/50">
@@ -226,6 +277,35 @@ export default function PropertyDetails() {
             <h2 className="text-2xl font-bold font-display mb-6 flex items-center gap-2 relative z-10">
               <BarChart3 className="h-6 w-6 text-primary-foreground/80" />
               Financial Analysis
+              <Popover>
+                <PopoverTrigger asChild>
+                  <button
+                    className="ml-auto h-7 w-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors"
+                    data-testid="button-info-methodology"
+                  >
+                    <Info className="h-4 w-4 text-white/70" />
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent className="w-80 text-sm" side="left" align="start">
+                  <div className="space-y-3">
+                    <h4 className="font-semibold text-foreground">How estimates are calculated</h4>
+                    <div className="space-y-2 text-muted-foreground leading-relaxed">
+                      <p>
+                        <strong className="text-foreground">Annual Revenue:</strong> Estimated using AirDNA Rentalizer data when available. When AirDNA data is unavailable, a heuristic model is used: nightly rate of $80 + ($40 per bedroom), applied over 365 days at an estimated 55-70% occupancy rate.
+                      </p>
+                      <p>
+                        <strong className="text-foreground">Operating Expenses:</strong> Estimated at 40% of gross revenue. This covers property management, cleaning, supplies, maintenance, insurance, and utilities.
+                      </p>
+                      <p>
+                        <strong className="text-foreground">Cash on Cash Return:</strong> Net Operating Income (Revenue - Expenses) divided by total cash invested. Cash invested assumes a 20% down payment plus 3% closing costs (23% of listing price).
+                      </p>
+                    </div>
+                    <p className="text-xs text-muted-foreground/70 border-t pt-2">
+                      These are estimates only and should not be used as the sole basis for investment decisions. Actual results may vary.
+                    </p>
+                  </div>
+                </PopoverContent>
+              </Popover>
             </h2>
 
             <AnimatePresence mode="wait">

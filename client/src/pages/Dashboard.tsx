@@ -73,7 +73,7 @@ export default function Dashboard() {
       <div className="mb-6 md:mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <h1 className="text-3xl md:text-4xl font-bold font-display tracking-tight text-foreground mb-2" data-testid="text-page-title">
-            Rutland, VT Listings
+            Rutland & Mendon, VT
           </h1>
           <p className="text-muted-foreground text-lg" data-testid="text-page-subtitle">
             Active single-family homes for sale with rental analysis.
@@ -136,7 +136,7 @@ export default function Dashboard() {
           </div>
           <h3 className="text-2xl font-display font-bold mb-2">No properties found</h3>
           <p className="text-muted-foreground max-w-md mb-8">
-            Click "Refresh Listings" to pull active Rutland, VT homes for sale and run rental analysis.
+            Click "Refresh Listings" to pull active homes for sale in Rutland and Mendon, VT and run rental analysis.
           </p>
           <Button
             onClick={() => syncMutation.mutate()}

@@ -78,15 +78,27 @@ async function importResult(result: ZillowSearchResult) {
 
 async function runSync() {
   syncInProgress = true;
-  syncProgress = "Fetching Rutland, VT listings...";
+  syncProgress = "Fetching listings...";
   lastSyncResult = null;
 
+  const locations = ["Rutland, VT", "Mendon, VT"];
+
   try {
-    const searchData = await searchZillowProperties({ location: "Rutland, VT" });
-    const results = searchData.results;
+    const allResults: ZillowSearchResult[] = [];
+    for (const loc of locations) {
+      syncProgress = `Fetching ${loc} listings...`;
+      try {
+        const searchData = await searchZillowProperties({ location: loc });
+        allResults.push(...searchData.results);
+        console.log(`[Sync] Found ${searchData.results.length} properties in ${loc}`);
+      } catch (err) {
+        console.error(`[Sync] Failed to fetch ${loc}:`, err);
+      }
+    }
+    const results = allResults;
 
     syncProgress = `Importing ${results.length} properties...`;
-    console.log(`[Sync] Found ${results.length} Rutland properties`);
+    console.log(`[Sync] Total: ${results.length} properties across ${locations.join(", ")}`);
 
     let importedCount = 0;
     let failedImports = 0;

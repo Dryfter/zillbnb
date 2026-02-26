@@ -22,7 +22,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
             <div className="flex items-center gap-3">
               <span className="text-sm text-muted-foreground hidden sm:inline" data-testid="text-tagline">
-                Rutland, VT STR Analysis
+                Vermont STR Analysis
               </span>
             </div>
           </div>
