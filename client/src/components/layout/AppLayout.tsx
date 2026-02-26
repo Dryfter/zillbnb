@@ -16,7 +16,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                   <Building className="h-5 w-5" />
                 </div>
                 <span className="font-display font-bold text-lg hidden sm:inline-block">
-                  Aura<span className="text-muted-foreground font-normal">Invest</span>
+                  ZillBNB
                 </span>
               </Link>
               
@@ -52,7 +52,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       
       <footer className="border-t py-8 mt-auto">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-sm text-muted-foreground">
-          <p>© {new Date().getFullYear()} AuraInvest. Clean, minimal analysis.</p>
+          <p>© {new Date().getFullYear()} ZillBNB. Clean, minimal analysis.</p>
         </div>
       </footer>
     </div>
