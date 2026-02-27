@@ -2,13 +2,13 @@ import { useState } from "react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { useZillowSearch, useImportZillowProperty } from "@/hooks/use-properties";
 import { formatCurrency } from "@/lib/formatters";
-import { quickCoc } from "@/lib/financials";
+import { quickCoc, estimateRevenue } from "@/lib/financials";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import {
   Search, MapPin, BedDouble, Bath, Ruler, Import, Check,
-  ChevronLeft, ChevronRight, Loader2, Building2, ArrowLeft, TrendingUp
+  ChevronLeft, ChevronRight, Loader2, Building2, ArrowLeft, TrendingUp, DollarSign
 } from "lucide-react";
 import { Link } from "wouter";
 import { motion } from "framer-motion";
@@ -168,19 +168,29 @@ export default function ZillowSearch() {
                           </span>
                         )}
                         {result.bedrooms != null && result.price > 0 && (() => {
+                          const rev = estimateRevenue(result.bedrooms, result.price, result.city, result.lotSize);
                           const coc = quickCoc(result.bedrooms, result.price, result.city, result.lotSize);
                           return (
-                            <span
-                              className={`inline-flex items-center gap-1 font-semibold px-2 py-0.5 rounded-md text-xs ${
-                                coc >= 15 ? "bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400"
-                                : coc >= 0 ? "bg-blue-100 dark:bg-blue-950/40 text-blue-700 dark:text-blue-400"
-                                : "bg-red-100 dark:bg-red-950/40 text-red-700 dark:text-red-400"
-                              }`}
-                              data-testid={`text-coc-${result.zpid}`}
-                            >
-                              <TrendingUp className="h-3 w-3" />
-                              {coc.toFixed(1)}% CoC
-                            </span>
+                            <>
+                              <span
+                                className="inline-flex items-center gap-1 font-semibold px-2 py-0.5 rounded-md text-xs bg-primary/10 text-primary"
+                                data-testid={`text-rev-${result.zpid}`}
+                              >
+                                <DollarSign className="h-3 w-3" />
+                                {formatCurrency(rev)}/yr
+                              </span>
+                              <span
+                                className={`inline-flex items-center gap-1 font-semibold px-2 py-0.5 rounded-md text-xs ${
+                                  coc >= 15 ? "bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400"
+                                  : coc >= 0 ? "bg-blue-100 dark:bg-blue-950/40 text-blue-700 dark:text-blue-400"
+                                  : "bg-red-100 dark:bg-red-950/40 text-red-700 dark:text-red-400"
+                                }`}
+                                data-testid={`text-coc-${result.zpid}`}
+                              >
+                                <TrendingUp className="h-3 w-3" />
+                                {coc.toFixed(1)}% CoC
+                              </span>
+                            </>
                           );
                         })()}
                       </div>
