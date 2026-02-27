@@ -8,12 +8,13 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import {
   Search, MapPin, BedDouble, Bath, Ruler, Import, Check,
-  ChevronLeft, ChevronRight, Loader2, Building2, ArrowLeft, TrendingUp, DollarSign
+  ChevronLeft, ChevronRight, Loader2, Building2, ArrowLeft, TrendingUp, DollarSign, ScrollText
 } from "lucide-react";
 import { Link } from "wouter";
 import { motion } from "framer-motion";
 import type { ZillowSearchResult } from "@shared/schema";
 import { SaveButton } from "@/components/properties/SaveButton";
+import { getStrRegulation } from "@/lib/str-regulations";
 
 export default function ZillowSearch() {
   const [searchInput, setSearchInput] = useState("Rutland, VT");
@@ -217,6 +218,23 @@ export default function ZillowSearch() {
                         })()}
                       </div>
                     </div>
+
+                    {(() => {
+                      const reg = getStrRegulation(result.city, result.state);
+                      if (!reg) return null;
+                      return (
+                        <a
+                          href={reg.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 text-xs text-primary/70 hover:text-primary hover:underline transition-colors"
+                          data-testid={`link-str-${result.zpid}`}
+                        >
+                          <ScrollText className="h-3 w-3" />
+                          {reg.label}
+                        </a>
+                      );
+                    })()}
 
                     <div className="flex justify-end items-center gap-2">
                       <SaveButton

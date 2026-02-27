@@ -29,42 +29,26 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 
-const STR_ORDINANCES: Record<string, { label: string; url: string; note?: string }> = {
-  "Rutland": {
-    label: "City of Rutland — Planning & Zoning (STR Regulations)",
-    url: "https://www.rutlandcity.org/departments/planning-zoning-department/",
-    note: "The City of Rutland manages STRs through its planning and zoning department.",
-  },
-  "Rutland Town": {
-    label: "Town of Rutland — Short-Term Rental Ordinance (PDF)",
-    url: "https://www.rutlandtown.com/wp-content/uploads/2024/02/2.2024-Short-Term-Rental-Ordinance.pdf",
-    note: "Adopted Feb 2024. Registration required, $400 fine for operating without one.",
-  },
-  "Mendon": {
-    label: "Town of Mendon — Short-Term Rental Ordinance (PDF)",
-    url: "https://www.mendonvt.gov/wp-content/uploads/2025/12/Mendon-Short-Term-Rental-Ordinance-FINAL-12-15-25.pdf",
-    note: "Effective April 2026. Registration and designated local manager required.",
-  },
-};
+import { getStrRegulation } from "@/lib/str-regulations";
 
-function StrOrdinanceLink({ city }: { city: string }) {
-  const ordinance = STR_ORDINANCES[city];
-  if (!ordinance) return null;
+function StrOrdinanceLink({ city, state }: { city: string; state: string }) {
+  const regulation = getStrRegulation(city, state);
+  if (!regulation) return null;
 
   return (
     <div className="space-y-1" data-testid="section-str-ordinance">
       <a
-        href={ordinance.url}
+        href={regulation.url}
         target="_blank"
         rel="noopener noreferrer"
         className="inline-flex items-center gap-2 text-primary hover:underline font-medium text-sm"
         data-testid="link-str-ordinance"
       >
         <ScrollText className="h-4 w-4" />
-        {ordinance.label}
+        {regulation.label}
       </a>
-      {ordinance.note && (
-        <p className="text-xs text-muted-foreground ml-6">{ordinance.note}</p>
+      {regulation.note && (
+        <p className="text-xs text-muted-foreground ml-6">{regulation.note}</p>
       )}
     </div>
   );
@@ -293,7 +277,7 @@ export default function PropertyDetails() {
                   View full listing on Realtor.com
                 </a>
               )}
-              <StrOrdinanceLink city={property.city} />
+              <StrOrdinanceLink city={property.city} state={property.state} />
             </div>
 
             {(property.zestimate || property.rentZestimate) && (

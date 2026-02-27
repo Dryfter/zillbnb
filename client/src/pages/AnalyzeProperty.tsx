@@ -11,7 +11,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowLeft, Search, BarChart3, TrendingUp, DollarSign,
   MapPin, BedDouble, Ruler, Trees, Loader2, Mountain, AlertTriangle,
-  ExternalLink, Home, Info
+  ExternalLink, Home, Info, ScrollText
 } from "lucide-react";
 import {
   Popover,
@@ -19,6 +19,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { SaveButton } from "@/components/properties/SaveButton";
+import { getStrRegulation } from "@/lib/str-regulations";
 
 interface AnalysisResult {
   annualRevenue: number;
@@ -341,6 +342,27 @@ export default function AnalyzeProperty() {
                       </span>
                     </div>
                   )}
+                  {(() => {
+                    const reg = getStrRegulation(city, state);
+                    if (!reg) return null;
+                    return (
+                      <div className="px-6 md:px-8 pb-2">
+                        <a
+                          href={reg.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-2 text-primary hover:underline font-medium text-sm"
+                          data-testid="link-str-ordinance"
+                        >
+                          <ScrollText className="h-4 w-4" />
+                          {reg.label}
+                        </a>
+                        {reg.note && (
+                          <p className="text-xs text-muted-foreground ml-6">{reg.note}</p>
+                        )}
+                      </div>
+                    );
+                  })()}
                   </div>
                 </div>
 
