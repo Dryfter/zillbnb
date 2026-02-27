@@ -26,15 +26,6 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 
-function buildListingUrl(property: any): string | null {
-  if (!property.zpid) return null;
-  const slug = property.address.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/-+$/, "");
-  const city = property.city.toLowerCase().replace(/\s+/g, "-");
-  const state = property.state;
-  const zip = property.zip;
-  return `https://www.realtor.com/realestateandhomes-detail/${slug}_${city}_${state}_${zip}`;
-}
-
 export default function PropertyDetails() {
   const [, params] = useRoute("/properties/:id");
   const [, setLocation] = useLocation();
@@ -83,7 +74,7 @@ export default function PropertyDetails() {
     setLocation("/");
   };
 
-  const listingUrl = buildListingUrl(property);
+  const listingUrl = property.listingUrl || null;
   const acreage = property.lotSize ? (property.lotSize / 43560) : null;
   const formattedAcreage = acreage != null && acreage > 0.01
     ? (acreage < 1 ? `${acreage.toFixed(2)} acres` : `${acreage.toFixed(1)} acres`)

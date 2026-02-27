@@ -88,6 +88,7 @@ export async function searchZillowProperties(options: SearchOptions): Promise<{
         homeType: desc.type || null,
         yearBuilt: typeof desc.year_built === "number" ? desc.year_built : null,
         imageUrl: photoUrl,
+        listingUrl: typeof r.href === "string" ? r.href : null,
         zestimate: null,
         rentZestimate: null,
       };

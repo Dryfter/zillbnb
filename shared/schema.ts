@@ -18,6 +18,7 @@ export const properties = pgTable("properties", {
   homeType: text("home_type"),
   yearBuilt: integer("year_built"),
   zpid: text("zpid"),
+  listingUrl: text("listing_url"),
   zestimate: integer("zestimate"),
   rentZestimate: integer("rent_zestimate"),
 
@@ -65,6 +66,7 @@ export const zillowSearchResultSchema = z.object({
   homeType: z.string().nullable(),
   yearBuilt: z.number().nullable(),
   imageUrl: z.string().nullable(),
+  listingUrl: z.string().nullable(),
   zestimate: z.number().nullable(),
   rentZestimate: z.number().nullable(),
 });

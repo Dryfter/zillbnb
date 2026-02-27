@@ -71,6 +71,7 @@ async function importResult(result: ZillowSearchResult) {
     homeType: result.homeType,
     yearBuilt: result.yearBuilt,
     zpid: result.zpid || undefined,
+    listingUrl: result.listingUrl || undefined,
     zestimate: result.zestimate,
     rentZestimate: result.rentZestimate,
   });
