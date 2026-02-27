@@ -1,6 +1,8 @@
-import { pgTable, serial, text, integer, boolean, numeric, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, integer, boolean, numeric, timestamp, varchar } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
+
+export * from "./models/auth";
 
 export const properties = pgTable("properties", {
   id: serial("id").primaryKey(),
@@ -96,3 +98,30 @@ export const zillowSearchResultSchema = z.object({
 });
 
 export type ZillowSearchResult = z.infer<typeof zillowSearchResultSchema>;
+
+export const savedProperties = pgTable("saved_properties", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull(),
+  propertyId: integer("property_id"),
+  address: text("address").notNull(),
+  city: text("city").notNull(),
+  state: text("state").notNull(),
+  zip: text("zip"),
+  listingPrice: integer("listing_price").notNull(),
+  bedrooms: integer("bedrooms"),
+  bathrooms: numeric("bathrooms", { precision: 3, scale: 1 }),
+  imageUrl: text("image_url"),
+  listingUrl: text("listing_url"),
+  estimatedAnnualRevenue: integer("estimated_annual_revenue"),
+  cashOnCashReturn: numeric("cash_on_cash_return", { precision: 5, scale: 2 }),
+  source: text("source").notNull().default("dashboard"),
+  savedAt: timestamp("saved_at").defaultNow(),
+});
+
+export const insertSavedPropertySchema = createInsertSchema(savedProperties).omit({
+  id: true,
+  savedAt: true,
+});
+
+export type SavedProperty = typeof savedProperties.$inferSelect;
+export type InsertSavedProperty = z.infer<typeof insertSavedPropertySchema>;

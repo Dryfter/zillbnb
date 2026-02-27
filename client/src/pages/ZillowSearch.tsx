@@ -12,6 +12,7 @@ import {
 import { Link } from "wouter";
 import { motion } from "framer-motion";
 import type { ZillowSearchResult } from "@shared/schema";
+import { SaveButton } from "@/components/properties/SaveButton";
 
 export default function ZillowSearch() {
   const [searchInput, setSearchInput] = useState("Rutland, VT");
@@ -173,7 +174,22 @@ export default function ZillowSearch() {
                       </div>
                     </div>
 
-                    <div className="flex justify-end">
+                    <div className="flex justify-end items-center gap-2">
+                      <SaveButton
+                        property={{
+                          address: result.address,
+                          city: result.city,
+                          state: result.state,
+                          zip: result.zip,
+                          listingPrice: result.price,
+                          bedrooms: result.bedrooms,
+                          bathrooms: result.bathrooms,
+                          imageUrl: result.imageUrl,
+                          listingUrl: result.listingUrl,
+                        }}
+                        source="search"
+                        className="text-muted-foreground hover:text-red-500"
+                      />
                       <Button
                         variant={isImported ? "outline" : "default"}
                         size="sm"

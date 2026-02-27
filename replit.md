@@ -1,34 +1,45 @@
 # ZillBNB - Short-Term Rental Investment Analyzer
 
 ## Overview
-A web application that automatically pulls active single-family homes for sale in Rutland and Mendon, VT from MLS data (via Realty in US API / RapidAPI) and estimates short-term rental revenue using a location-aware heuristic model with vacation market modifiers. Displays listing price, beds/baths/sqft/acreage, estimated annual revenue, full P&L breakdown with financing, and cash-on-cash return on a filterable dashboard. Includes an "Analyze" page for instant P&L analysis on any address.
+A web application that automatically pulls active single-family homes for sale in Rutland and Mendon, VT from MLS data (via Realty in US API / RapidAPI) and estimates short-term rental revenue using a location-aware heuristic model with vacation market modifiers. Displays listing price, beds/baths/sqft/acreage, estimated annual revenue, full P&L breakdown with financing, and cash-on-cash return on a filterable dashboard. Includes an "Analyze" page for instant P&L analysis on any address. Supports user accounts with saved properties.
 
 ## Architecture
 - **Frontend**: React + TypeScript + TailwindCSS + shadcn/ui
 - **Backend**: Express.js + TypeScript
 - **Database**: PostgreSQL (Drizzle ORM)
+- **Auth**: Replit Auth (OpenID Connect) — supports Google, GitHub, email/password
 - **External APIs**: Realty in US (via RapidAPI `realty-in-us`), AirDNA (via RapidAPI `airdna1`)
 
 ## Key Files
-- `shared/schema.ts` - Database schema and shared types
+- `shared/schema.ts` - Database schema and shared types (properties, savedProperties, users, sessions)
+- `shared/models/auth.ts` - Auth-related DB schemas (users, sessions tables)
 - `shared/routes.ts` - API contract definitions (includes quickAnalyze endpoint)
-- `server/routes.ts` - Express route handlers, sync logic, financial model constants
-- `server/zillow.ts` - Realty in US API integration (property search)
+- `server/index.ts` - Express app setup, auth wiring, route registration
+- `server/routes.ts` - Express route handlers, sync logic, financial model constants, saved properties API
+- `server/zillow.ts` - Realty in US API integration (property search + address lookup)
 - `server/airdna.ts` - AirDNA API + fallback heuristic with vacation market modifiers, haversine distance calc
-- `server/storage.ts` - Database CRUD operations
+- `server/storage.ts` - Database CRUD operations (properties + saved properties)
+- `server/replit_integrations/auth/` - Replit Auth module (OIDC, passport, session management)
 - `client/src/pages/Dashboard.tsx` - Main dashboard with auto-sync, filters, and property cards
 - `client/src/pages/PropertyDetails.tsx` - Property detail view with full P&L, listing link, STR ordinance link
-- `client/src/pages/AnalyzeProperty.tsx` - Address search page: enter any property details → instant P&L analysis
+- `client/src/pages/AnalyzeProperty.tsx` - Address search page: enter any property details → instant P&L analysis with cover photo
+- `client/src/pages/SavedProperties.tsx` - User's saved/favorited properties page
+- `client/src/pages/ZillowSearch.tsx` - Search MLS listings with import and save buttons
 - `client/src/components/properties/PropertyFilters.tsx` - Filter/sort panel with town multi-select
-- `client/src/components/properties/PropertyCard.tsx` - Property card with acreage display
-- `client/src/components/layout/AppLayout.tsx` - Header with nav links (Dashboard, Analyze, Search)
+- `client/src/components/properties/PropertyCard.tsx` - Property card with acreage display and save button
+- `client/src/components/properties/SaveButton.tsx` - Heart/save button component (used on cards and search results)
+- `client/src/components/layout/AppLayout.tsx` - Header with nav links, auth state (sign in/profile/logout)
+- `client/src/hooks/use-auth.ts` - React Query hook for auth state
 - `client/src/hooks/use-properties.ts` - React Query hooks for all data fetching
 
 ## Environment Variables
 - `DATABASE_URL` - PostgreSQL connection string
 - `RAPIDAPI_KEY` - RapidAPI key (used for Realty in US and AirDNA APIs)
+- `SESSION_SECRET` - Express session secret (for auth)
 
 ## Key Features
+- **User accounts**: Sign up/in with Google, GitHub, email/password (via Replit Auth)
+- **Saved properties**: Heart icon on dashboard and search cards to save favorites; /saved page to view/manage
 - Auto-sync: Dashboard pulls active listings from Rutland and Mendon, VT on first load
 - Refresh button to re-sync listings from MLS
 - Filters: town (multi-select), bedrooms, CoC return, revenue, acreage, price, with sort options
@@ -37,7 +48,7 @@ A web application that automatically pulls active single-family homes for sale i
 - Property detail pages with listing links (Realtor.com), STR ordinance links, lot acreage
 - **Analyze page** (`/analyze`): Enter any address + property details for instant P&L without saving to DB; auto-fetches cover photo and listing link from Realty API
 - **Vacation market modifier**: Properties near ski resorts get a revenue boost; non-vacation markets get a penalty
-- Header navigation: Dashboard, Analyze, Search
+- Header navigation: Dashboard, Analyze, Search, Saved (when logged in)
 - Info popover explaining calculation methodology
 - Background sync with real-time progress updates
 
@@ -60,6 +71,13 @@ A web application that automatically pulls active single-family homes for sale i
 - Constants defined at top of `server/routes.ts` for easy adjustment
 
 ## API Endpoints
+- GET `/api/login` - Begin login flow (Replit Auth)
+- GET `/api/logout` - Logout
+- GET `/api/auth/user` - Get current authenticated user
+- GET `/api/saved` - Get user's saved properties (auth required)
+- POST `/api/saved` - Save a property (auth required)
+- DELETE `/api/saved/:id` - Remove saved property (auth required)
+- GET `/api/saved/check/:propertyId` - Check if property is saved (auth required)
 - POST `/api/quick-analyze` - Instant P&L analysis without saving (accepts address, city, price, bedrooms, lotSizeSqft, lat, lng)
 - POST `/api/properties/reanalyze-all` - Recalculates all properties with current model
 - GET/POST/PUT/DELETE `/api/properties` - CRUD operations

@@ -1,5 +1,7 @@
 import { Link, useLocation } from "wouter";
-import { BarChart3, Search } from "lucide-react";
+import { BarChart3, Search, Heart, LogIn, LogOut, User } from "lucide-react";
+import { useAuth } from "@/hooks/use-auth";
+import { Button } from "@/components/ui/button";
 
 function ZillBNBLogo() {
   return (
@@ -13,6 +15,7 @@ function ZillBNBLogo() {
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
+  const { user, isLoading, isAuthenticated } = useAuth();
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -44,13 +47,53 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                     Search
                   </span>
                 </Link>
+                {isAuthenticated && (
+                  <Link href="/saved">
+                    <span className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${location === "/saved" ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground"}`} data-testid="nav-saved">
+                      <Heart className="h-3.5 w-3.5" />
+                      Saved
+                    </span>
+                  </Link>
+                )}
               </nav>
             </div>
 
             <div className="flex items-center gap-3">
-              <span className="text-sm text-muted-foreground hidden md:inline" data-testid="text-tagline">
-                Vermont STR Analysis
-              </span>
+              {isLoading ? (
+                <div className="h-8 w-20 bg-muted rounded animate-pulse" />
+              ) : isAuthenticated && user ? (
+                <div className="flex items-center gap-3">
+                  <div className="hidden md:flex items-center gap-2">
+                    {user.profileImageUrl ? (
+                      <img
+                        src={user.profileImageUrl}
+                        alt=""
+                        className="h-7 w-7 rounded-full object-cover"
+                        data-testid="img-profile"
+                      />
+                    ) : (
+                      <div className="h-7 w-7 rounded-full bg-primary/10 flex items-center justify-center">
+                        <User className="h-4 w-4 text-primary" />
+                      </div>
+                    )}
+                    <span className="text-sm font-medium text-foreground" data-testid="text-username">
+                      {user.firstName || user.email?.split("@")[0] || "User"}
+                    </span>
+                  </div>
+                  <a href="/api/logout" data-testid="button-logout">
+                    <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground">
+                      <LogOut className="h-4 w-4" />
+                    </Button>
+                  </a>
+                </div>
+              ) : (
+                <a href="/api/login" data-testid="button-login">
+                  <Button size="sm" className="rounded-full font-medium gap-1.5">
+                    <LogIn className="h-4 w-4" />
+                    Sign In
+                  </Button>
+                </a>
+              )}
             </div>
           </div>
         </div>

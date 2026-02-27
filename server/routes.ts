@@ -6,6 +6,7 @@ import { z } from "zod";
 import { searchZillowProperties, lookupPropertyListing } from "./zillow";
 import { getAirDNAEstimate, getFallbackEstimate } from "./airdna";
 import type { ZillowSearchResult } from "@shared/schema";
+import { isAuthenticated } from "./replit_integrations/auth";
 
 let syncInProgress = false;
 let lastSyncTime: string | null = null;
@@ -447,6 +448,85 @@ export async function registerRoutes(
       }
       console.error("[Import] Error:", err);
       res.status(400).json({ message: "Failed to import property" });
+    }
+  });
+
+  app.get("/api/saved", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const saved = await storage.getSavedProperties(userId);
+      res.json(saved);
+    } catch (err) {
+      console.error("[Saved] Error:", err);
+      res.status(500).json({ message: "Failed to fetch saved properties" });
+    }
+  });
+
+  app.post("/api/saved", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const body = z.object({
+        propertyId: z.number().nullable().optional(),
+        address: z.string(),
+        city: z.string(),
+        state: z.string(),
+        zip: z.string().nullable().optional(),
+        listingPrice: z.number(),
+        bedrooms: z.number().nullable().optional(),
+        bathrooms: z.number().nullable().optional(),
+        imageUrl: z.string().nullable().optional(),
+        listingUrl: z.string().nullable().optional(),
+        estimatedAnnualRevenue: z.number().nullable().optional(),
+        cashOnCashReturn: z.number().nullable().optional(),
+        source: z.string().default("dashboard"),
+      }).parse(req.body);
+
+      const saved = await storage.saveProperty({
+        userId,
+        propertyId: body.propertyId ?? null,
+        address: body.address,
+        city: body.city,
+        state: body.state,
+        zip: body.zip ?? null,
+        listingPrice: body.listingPrice,
+        bedrooms: body.bedrooms ?? null,
+        bathrooms: body.bathrooms ? String(body.bathrooms) : null,
+        imageUrl: body.imageUrl ?? null,
+        listingUrl: body.listingUrl ?? null,
+        estimatedAnnualRevenue: body.estimatedAnnualRevenue ?? null,
+        cashOnCashReturn: body.cashOnCashReturn ? String(body.cashOnCashReturn) : null,
+        source: body.source,
+      });
+      res.status(201).json(saved);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      console.error("[Save] Error:", err);
+      res.status(500).json({ message: "Failed to save property" });
+    }
+  });
+
+  app.delete("/api/saved/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const savedId = Number(req.params.id);
+      await storage.unsaveProperty(userId, savedId);
+      res.json({ success: true });
+    } catch (err) {
+      console.error("[Unsave] Error:", err);
+      res.status(500).json({ message: "Failed to remove saved property" });
+    }
+  });
+
+  app.get("/api/saved/check/:propertyId", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const propertyId = Number(req.params.propertyId);
+      const saved = await storage.isSaved(userId, propertyId);
+      res.json({ saved });
+    } catch (err) {
+      res.json({ saved: false });
     }
   });
 

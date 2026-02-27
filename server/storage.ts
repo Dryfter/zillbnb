@@ -1,6 +1,6 @@
 import { db } from "./db";
-import { properties, type Property, type InsertProperty, type UpdatePropertyRequest } from "@shared/schema";
-import { eq } from "drizzle-orm";
+import { properties, savedProperties, type Property, type InsertProperty, type UpdatePropertyRequest, type SavedProperty, type InsertSavedProperty } from "@shared/schema";
+import { eq, and } from "drizzle-orm";
 
 export interface IStorage {
   getProperties(): Promise<Property[]>;
@@ -10,6 +10,10 @@ export interface IStorage {
   updateProperty(id: number, updates: UpdatePropertyRequest): Promise<Property | undefined>;
   deleteProperty(id: number): Promise<void>;
   clearAllProperties(): Promise<void>;
+  getSavedProperties(userId: string): Promise<SavedProperty[]>;
+  saveProperty(data: InsertSavedProperty): Promise<SavedProperty>;
+  unsaveProperty(userId: string, savedPropertyId: number): Promise<void>;
+  isSaved(userId: string, propertyId: number): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -46,6 +50,28 @@ export class DatabaseStorage implements IStorage {
 
   async clearAllProperties(): Promise<void> {
     await db.delete(properties);
+  }
+
+  async getSavedProperties(userId: string): Promise<SavedProperty[]> {
+    return await db.select().from(savedProperties).where(eq(savedProperties.userId, userId));
+  }
+
+  async saveProperty(data: InsertSavedProperty): Promise<SavedProperty> {
+    const [saved] = await db.insert(savedProperties).values(data).returning();
+    return saved;
+  }
+
+  async unsaveProperty(userId: string, savedPropertyId: number): Promise<void> {
+    await db.delete(savedProperties).where(
+      and(eq(savedProperties.id, savedPropertyId), eq(savedProperties.userId, userId))
+    );
+  }
+
+  async isSaved(userId: string, propertyId: number): Promise<boolean> {
+    const [row] = await db.select().from(savedProperties).where(
+      and(eq(savedProperties.userId, userId), eq(savedProperties.propertyId, propertyId))
+    );
+    return !!row;
   }
 }
 

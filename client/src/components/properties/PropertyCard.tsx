@@ -3,6 +3,7 @@ import { MapPin, TrendingUp, BedDouble, Bath, Ruler, Trees } from "lucide-react"
 import { formatCurrency, formatPercent } from "@/lib/formatters";
 import type { PropertyResponse } from "@shared/routes";
 import { Badge } from "@/components/ui/badge";
+import { SaveButton } from "./SaveButton";
 
 interface PropertyCardProps {
   property: PropertyResponse;
@@ -31,6 +32,9 @@ export function PropertyCard({ property }: PropertyCardProps) {
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-60" />
           
+          <div className="absolute top-4 left-4">
+            <SaveButton property={property} source="dashboard" />
+          </div>
           <div className="absolute top-4 right-4 flex gap-2">
             {property.isAnalyzed ? (
               <Badge className="bg-white/90 text-black hover:bg-white backdrop-blur-sm border-none shadow-sm font-semibold">
