@@ -1,20 +1,34 @@
 import { AppLayout } from "@/components/layout/AppLayout";
 import { PropertyForm } from "@/components/properties/PropertyForm";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ShieldAlert } from "lucide-react";
 import { Link, useRoute } from "wouter";
 import { useProperty } from "@/hooks/use-properties";
+import { useAuth } from "@/hooks/use-auth";
 
 export default function PropertyEdit() {
   const [, params] = useRoute("/properties/:id/edit");
   const id = Number(params?.id);
   const { data: property, isLoading } = useProperty(id);
+  const { isAdmin, isLoading: authLoading } = useAuth();
 
-  if (isLoading) {
+  if (isLoading || authLoading) {
     return (
       <AppLayout>
         <div className="max-w-3xl mx-auto animate-pulse space-y-8">
           <div className="h-10 bg-muted rounded w-1/3"></div>
           <div className="h-[400px] bg-card rounded-3xl"></div>
+        </div>
+      </AppLayout>
+    );
+  }
+
+  if (!isAdmin) {
+    return (
+      <AppLayout>
+        <div className="flex flex-col items-center justify-center py-20 text-center">
+          <ShieldAlert className="h-12 w-12 text-destructive mb-4" />
+          <h2 className="text-2xl font-bold mb-2">Access Denied</h2>
+          <p className="text-muted-foreground">Only administrators can edit properties.</p>
         </div>
       </AppLayout>
     );

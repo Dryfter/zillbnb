@@ -7,6 +7,7 @@ import { eq } from "drizzle-orm";
 export interface IAuthStorage {
   getUser(id: string): Promise<User | undefined>;
   upsertUser(user: UpsertUser): Promise<User>;
+  setAdmin(id: string, isAdmin: boolean): Promise<void>;
 }
 
 class AuthStorage implements IAuthStorage {
@@ -22,12 +23,19 @@ class AuthStorage implements IAuthStorage {
       .onConflictDoUpdate({
         target: users.id,
         set: {
-          ...userData,
+          email: userData.email,
+          firstName: userData.firstName,
+          lastName: userData.lastName,
+          profileImageUrl: userData.profileImageUrl,
           updatedAt: new Date(),
         },
       })
       .returning();
     return user;
+  }
+
+  async setAdmin(id: string, admin: boolean): Promise<void> {
+    await db.update(users).set({ isAdmin: admin }).where(eq(users.id, id));
   }
 }
 

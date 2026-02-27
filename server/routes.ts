@@ -6,7 +6,7 @@ import { z } from "zod";
 import { searchZillowProperties, lookupPropertyListing } from "./zillow";
 import { getAirDNAEstimate, getFallbackEstimate } from "./airdna";
 import type { ZillowSearchResult } from "@shared/schema";
-import { isAuthenticated } from "./replit_integrations/auth";
+import { isAuthenticated, isAdmin } from "./replit_integrations/auth";
 
 let syncInProgress = false;
 let lastSyncTime: string | null = null;
@@ -251,7 +251,7 @@ export async function registerRoutes(
     }
   });
 
-  app.put(api.properties.update.path, async (req, res) => {
+  app.put(api.properties.update.path, isAuthenticated, isAdmin, async (req, res) => {
     try {
       const input = api.properties.update.input.parse(req.body);
       const property = await storage.updateProperty(Number(req.params.id), input);
@@ -270,7 +270,7 @@ export async function registerRoutes(
     }
   });
 
-  app.delete(api.properties.delete.path, async (req, res) => {
+  app.delete(api.properties.delete.path, isAuthenticated, isAdmin, async (req, res) => {
     try {
       await storage.deleteProperty(Number(req.params.id));
       res.status(204).send();

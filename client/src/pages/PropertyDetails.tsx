@@ -1,5 +1,6 @@
 import { AppLayout } from "@/components/layout/AppLayout";
 import { useProperty, useAnalyzeProperty, useDeleteProperty } from "@/hooks/use-properties";
+import { useAuth } from "@/hooks/use-auth";
 import { useRoute, useLocation, Link } from "wouter";
 import { formatCurrency, formatPercent } from "@/lib/formatters";
 import { computeFinancials } from "@/lib/financials";
@@ -72,6 +73,7 @@ export default function PropertyDetails() {
   const [, params] = useRoute("/properties/:id");
   const [, setLocation] = useLocation();
   const id = Number(params?.id);
+  const { isAdmin } = useAuth();
   
   const { data: property, isLoading, error } = useProperty(id);
   const analyze = useAnalyzeProperty();
@@ -153,35 +155,39 @@ export default function PropertyDetails() {
               </Button>
             </a>
           )}
-          <Link href={`/properties/${id}/edit`}>
-            <Button variant="outline" className="rounded-full gap-2" data-testid="button-edit">
-              <Pencil className="h-4 w-4" />
-              Edit
-            </Button>
-          </Link>
-          
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button variant="outline" className="rounded-full text-destructive border-destructive/20 gap-2" data-testid="button-delete">
-                <Trash2 className="h-4 w-4" />
-                Delete
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent className="rounded-2xl">
-              <AlertDialogHeader>
-                <AlertDialogTitle>Delete Property?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  This action cannot be undone. This will permanently delete the property and its analysis data.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel className="rounded-full">Cancel</AlertDialogCancel>
-                <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90 rounded-full">
-                  Delete
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+          {isAdmin && (
+            <>
+              <Link href={`/properties/${id}/edit`}>
+                <Button variant="outline" className="rounded-full gap-2" data-testid="button-edit">
+                  <Pencil className="h-4 w-4" />
+                  Edit
+                </Button>
+              </Link>
+              
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button variant="outline" className="rounded-full text-destructive border-destructive/20 gap-2" data-testid="button-delete">
+                    <Trash2 className="h-4 w-4" />
+                    Delete
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent className="rounded-2xl">
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Delete Property?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      This action cannot be undone. This will permanently delete the property and its analysis data.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel className="rounded-full">Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90 rounded-full">
+                      Delete
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </>
+          )}
         </div>
       </div>
 

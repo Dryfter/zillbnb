@@ -130,6 +130,8 @@ export async function setupAuth(app: Express) {
   });
 }
 
+const ADMIN_EMAILS = ["danbrett107@gmail.com"];
+
 export const isAuthenticated: RequestHandler = async (req, res, next) => {
   const user = req.user as any;
 
@@ -157,4 +159,12 @@ export const isAuthenticated: RequestHandler = async (req, res, next) => {
     res.status(401).json({ message: "Unauthorized" });
     return;
   }
+};
+
+export const isAdmin: RequestHandler = async (req, res, next) => {
+  const user = req.user as any;
+  if (!user?.claims?.email || !ADMIN_EMAILS.includes(user.claims.email)) {
+    return res.status(403).json({ message: "Forbidden" });
+  }
+  next();
 };

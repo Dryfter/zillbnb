@@ -7,7 +7,7 @@ A web application that automatically pulls active single-family homes for sale i
 - **Frontend**: React + TypeScript + TailwindCSS + shadcn/ui
 - **Backend**: Express.js + TypeScript
 - **Database**: PostgreSQL (Drizzle ORM)
-- **Auth**: Replit Auth (OpenID Connect) — supports Google, GitHub, email/password
+- **Auth**: Replit Auth (OpenID Connect) — supports Google, GitHub, email/password; admin role for danbrett107@gmail.com
 - **External APIs**: Realty in US (via RapidAPI `realty-in-us`), AirDNA (via RapidAPI `airdna1`)
 
 ## Key Files
