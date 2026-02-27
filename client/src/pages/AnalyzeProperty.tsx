@@ -393,6 +393,10 @@ export default function AnalyzeProperty() {
                           <span className="text-white/70">Property Taxes</span>
                           <span className="text-white font-medium">-{formatCurrency(result.propertyTaxes)}</span>
                         </div>
+                        <div className="flex justify-between">
+                          <span className="text-white/70">Insurance (0.35%)</span>
+                          <span className="text-white font-medium">-{formatCurrency(result.insuranceBill)}</span>
+                        </div>
                       </div>
                     </div>
 
@@ -415,6 +419,10 @@ export default function AnalyzeProperty() {
                         <div className="flex justify-between text-xs text-white/40">
                           <span>75% LTV of {formatCurrency(result.listingPrice)}</span>
                           <span>{formatCurrency(result.loanAmount)} loan</span>
+                        </div>
+                        <div className="flex justify-between text-xs text-white/40">
+                          <span>Monthly Payment</span>
+                          <span>{formatCurrency(Math.round(result.annualMortgage / 12))}/mo</span>
                         </div>
                       </div>
                     </div>

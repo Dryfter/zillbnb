@@ -341,7 +341,7 @@ export default function PropertyDetails() {
                         <strong className="text-foreground">Variable Costs:</strong> Property management at 15% of revenue, plus cleaning & local management at $350/mo.
                       </p>
                       <p>
-                        <strong className="text-foreground">Fixed Costs:</strong> WiFi ($85/mo), utilities ($600/mo), lawn & driveway ($350/mo), and property taxes at 1.83% of listing price annually.
+                        <strong className="text-foreground">Fixed Costs:</strong> WiFi ($85/mo), utilities ($600/mo), lawn & driveway ($350/mo), property taxes at 1.83% of listing price annually, and homeowner's insurance at 0.35% of listing price annually.
                       </p>
                       <p>
                         <strong className="text-foreground">Mortgage:</strong> 75% loan-to-value at current market rate (7.0%), 30-year fixed. Monthly payment calculated using standard amortization.
@@ -448,6 +448,10 @@ export default function PropertyDetails() {
                           <span className="text-white/70">Property Taxes</span>
                           <span className="text-white font-medium" data-testid="text-prop-taxes">-{formatCurrency(fin.taxes)}</span>
                         </div>
+                        <div className="flex justify-between">
+                          <span className="text-white/70">Insurance (0.35%)</span>
+                          <span className="text-white font-medium" data-testid="text-insurance">-{formatCurrency(fin.insurance)}</span>
+                        </div>
                       </div>
                     </div>
 
@@ -470,6 +474,10 @@ export default function PropertyDetails() {
                         <div className="flex justify-between text-xs text-white/40">
                           <span>75% LTV of {formatCurrency(property.listingPrice)}</span>
                           <span>{formatCurrency(fin.loanAmount)} loan</span>
+                        </div>
+                        <div className="flex justify-between text-xs text-white/40">
+                          <span>Monthly Payment</span>
+                          <span data-testid="text-monthly-mortgage">{formatCurrency(fin.monthlyMortgage)}/mo</span>
                         </div>
                       </div>
                     </div>

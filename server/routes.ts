@@ -18,6 +18,7 @@ function delay(ms: number) {
 }
 
 const PROPERTY_TAX_RATE = 0.0183;
+const INSURANCE_RATE = 0.0035;
 const MORTGAGE_RATE = 7.0;
 const MORTGAGE_TERM_YEARS = 30;
 const LTV_RATIO = 0.75;
@@ -64,7 +65,7 @@ async function analyzeProperty(propertyId: number) {
   const utilitiesBill = MONTHLY_UTILITIES * 12;
   const lawnDriveway = MONTHLY_LAWN * 12;
   const propertyTaxes = Math.round(price * PROPERTY_TAX_RATE);
-  const insuranceBill = 0;
+  const insuranceBill = Math.round(price * INSURANCE_RATE);
   const totalFixedCosts = wifiBill + utilitiesBill + lawnDriveway + propertyTaxes + insuranceBill;
 
   const totalOperatingExpenses = totalVariableCosts + totalFixedCosts;
@@ -363,7 +364,7 @@ export async function registerRoutes(
       const utilitiesBill = MONTHLY_UTILITIES * 12;
       const lawnDriveway = MONTHLY_LAWN * 12;
       const propertyTaxes = Math.round(price * PROPERTY_TAX_RATE);
-      const insuranceBill = 0;
+      const insuranceBill = Math.round(price * INSURANCE_RATE);
       const totalFixedCosts = wifiBill + utilitiesBill + lawnDriveway + propertyTaxes + insuranceBill;
 
       const noiPreFinancing = annualRevenue - totalVariableCosts - totalFixedCosts;

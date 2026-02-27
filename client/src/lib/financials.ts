@@ -94,6 +94,7 @@ const MONTHLY_WIFI = 85;
 const MONTHLY_UTILITIES = 600;
 const MONTHLY_LAWN = 350;
 const PROPERTY_TAX_RATE = 0.0183;
+const INSURANCE_RATE = 0.0035;
 const MORTGAGE_RATE = 7.0;
 const LTV_RATIO = 0.75;
 
@@ -106,6 +107,7 @@ interface PropertyFinancials {
   utilitiesBill: number | null | undefined;
   lawnDriveway: number | null | undefined;
   propertyTaxes: number | null | undefined;
+  insuranceBill?: number | null | undefined;
   noiPreFinancing: number | null | undefined;
   annualMortgage: number | null | undefined;
   downPayment: number | null | undefined;
@@ -123,9 +125,12 @@ export function computeFinancials(property: PropertyFinancials) {
   const utilities = property.utilitiesBill ?? MONTHLY_UTILITIES * 12;
   const lawn = property.lawnDriveway ?? MONTHLY_LAWN * 12;
   const taxes = property.propertyTaxes ?? Math.round(price * PROPERTY_TAX_RATE);
+  const insurance = (property.insuranceBill != null && property.insuranceBill > 0)
+    ? property.insuranceBill
+    : Math.round(price * INSURANCE_RATE);
 
   const totalVariable = pmFees + cleaning;
-  const totalFixed = wifi + utilities + lawn + taxes;
+  const totalFixed = wifi + utilities + lawn + taxes + insurance;
   const noiPre = property.noiPreFinancing ?? (revenue - totalVariable - totalFixed);
 
   const loanAmount = Math.round(price * LTV_RATIO);
@@ -135,6 +140,7 @@ export function computeFinancials(property: PropertyFinancials) {
     ? loanAmount * (monthlyRate * Math.pow(1 + monthlyRate, n)) / (Math.pow(1 + monthlyRate, n) - 1)
     : 0;
   const mortgage = property.annualMortgage ?? Math.round(monthlyPayment * 12);
+  const monthlyMortgage = Math.round(mortgage / 12);
   const down = property.downPayment ?? Math.round(price * (1 - LTV_RATIO));
   const mortgageRateDisplay = property.mortgageRate != null ? Number(property.mortgageRate) : MORTGAGE_RATE;
   const noiPost = property.noiPostFinancing ?? (noiPre - mortgage);
@@ -147,11 +153,13 @@ export function computeFinancials(property: PropertyFinancials) {
     utilities,
     lawn,
     taxes,
+    insurance,
     totalVariable,
     totalFixed,
     noiPre,
     loanAmount,
     mortgage,
+    monthlyMortgage,
     down,
     mortgageRate: mortgageRateDisplay,
     noiPost,
