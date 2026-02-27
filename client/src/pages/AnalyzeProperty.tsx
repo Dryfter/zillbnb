@@ -13,6 +13,7 @@ import {
   MapPin, BedDouble, Ruler, Trees, Loader2, Mountain, AlertTriangle,
   ExternalLink, Home
 } from "lucide-react";
+import { SaveButton } from "@/components/properties/SaveButton";
 
 interface AnalysisResult {
   annualRevenue: number;
@@ -302,7 +303,7 @@ export default function AnalyzeProperty() {
                     </div>
                   )}
                   <div className="p-6 md:p-8">
-                    <div className="flex items-start justify-between mb-6">
+                    <div className="flex items-start justify-between mb-4">
                       <div>
                         <h2 className="text-2xl font-bold font-display" data-testid="text-result-address">{address}</h2>
                         <p className="text-muted-foreground flex items-center gap-1 mt-1">
@@ -314,6 +315,25 @@ export default function AnalyzeProperty() {
                         <p className="text-sm text-muted-foreground">Listing Price</p>
                         <p className="text-2xl font-bold" data-testid="text-result-price">{formatCurrency(result.listingPrice)}</p>
                       </div>
+                    </div>
+                    <div className="mb-6">
+                      <SaveButton
+                        property={{
+                          address,
+                          city,
+                          state,
+                          zip: zip || null,
+                          listingPrice: result.listingPrice,
+                          bedrooms: bedsNum || null,
+                          bathrooms: bathrooms ? Number(bathrooms) : null,
+                          imageUrl: result.imageUrl,
+                          listingUrl: result.listingUrl,
+                          estimatedAnnualRevenue: result.annualRevenue,
+                          cashOnCashReturn: result.cashOnCashReturn,
+                        }}
+                        source="analyze"
+                        variant="button"
+                      />
                     </div>
 
                   {result.vacationMarket.isVacationMarket ? (
