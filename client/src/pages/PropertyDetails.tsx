@@ -130,10 +130,14 @@ export default function PropertyDetails() {
   return (
     <AppLayout>
       <div className="mb-6">
-        <Link href="/" className="inline-flex items-center text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
+        <button
+          onClick={() => window.history.length > 1 ? window.history.back() : setLocation("/")}
+          className="inline-flex items-center text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+          data-testid="button-back"
+        >
           <ArrowLeft className="mr-2 h-4 w-4" />
-          Back to Properties
-        </Link>
+          Back
+        </button>
       </div>
 
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-8">
