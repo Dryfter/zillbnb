@@ -11,8 +11,13 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowLeft, Search, BarChart3, TrendingUp, DollarSign,
   MapPin, BedDouble, Ruler, Trees, Loader2, Mountain, AlertTriangle,
-  ExternalLink, Home
+  ExternalLink, Home, Info
 } from "lucide-react";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { SaveButton } from "@/components/properties/SaveButton";
 
 interface AnalysisResult {
@@ -394,7 +399,45 @@ export default function AnalyzeProperty() {
                           <span className="text-white font-medium">-{formatCurrency(result.propertyTaxes)}</span>
                         </div>
                         <div className="flex justify-between">
-                          <span className="text-white/70">Insurance (0.35%)</span>
+                          <span className="text-white/70 inline-flex items-center gap-1">
+                            Insurance
+                            <Popover>
+                              <PopoverTrigger asChild>
+                                <button className="h-4 w-4 rounded-full bg-white/10 hover:bg-white/25 inline-flex items-center justify-center transition-colors" data-testid="button-info-insurance">
+                                  <Info className="h-2.5 w-2.5 text-white/60" />
+                                </button>
+                              </PopoverTrigger>
+                              <PopoverContent className="w-72 text-sm" side="top" align="start">
+                                <div className="space-y-2">
+                                  <h4 className="font-semibold text-foreground">Insurance Estimate</h4>
+                                  <p className="text-muted-foreground leading-relaxed">
+                                    Estimated at <strong className="text-foreground">0.35%</strong> of the listing price annually, which is the Vermont state average for homeowner's insurance.
+                                  </p>
+                                  <div className="bg-muted/50 rounded-lg p-2.5 text-xs space-y-1">
+                                    <div className="flex justify-between">
+                                      <span className="text-muted-foreground">Listing Price</span>
+                                      <span className="font-medium">{formatCurrency(result.listingPrice)}</span>
+                                    </div>
+                                    <div className="flex justify-between">
+                                      <span className="text-muted-foreground">Rate</span>
+                                      <span className="font-medium">× 0.35%</span>
+                                    </div>
+                                    <div className="flex justify-between border-t pt-1">
+                                      <span className="text-muted-foreground">Annual Premium</span>
+                                      <span className="font-semibold">{formatCurrency(result.insuranceBill)}/yr</span>
+                                    </div>
+                                    <div className="flex justify-between">
+                                      <span className="text-muted-foreground">Monthly</span>
+                                      <span className="font-medium">{formatCurrency(Math.round(result.insuranceBill / 12))}/mo</span>
+                                    </div>
+                                  </div>
+                                  <p className="text-xs text-muted-foreground/70">
+                                    Based on national and VT-specific averages from industry data. Actual premiums vary by coverage level, deductible, and property characteristics.
+                                  </p>
+                                </div>
+                              </PopoverContent>
+                            </Popover>
+                          </span>
                           <span className="text-white font-medium">-{formatCurrency(result.insuranceBill)}</span>
                         </div>
                       </div>
