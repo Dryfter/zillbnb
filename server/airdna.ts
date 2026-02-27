@@ -101,29 +101,111 @@ export async function getAirDNAEstimate(
   };
 }
 
-const LOCATION_PARAMS: Record<string, { base: number; perBed: number }> = {
-  "Mendon": { base: 38000, perBed: 21000 },
-  "Rutland": { base: 25000, perBed: 17000 },
-  "Rutland Town": { base: 22000, perBed: 15000 },
+const BASE_REVENUE = 28000;
+const PER_BED_REVENUE = 17000;
+
+const VACATION_MARKETS: { name: string; lat: number; lng: number; radius: number; boost: number }[] = [
+  { name: "Killington Ski Resort", lat: 43.6045, lng: -72.8032, radius: 20, boost: 1.25 },
+  { name: "Pico Mountain", lat: 43.6312, lng: -72.8437, radius: 15, boost: 1.20 },
+  { name: "Okemo Mountain", lat: 43.4012, lng: -72.7167, radius: 20, boost: 1.20 },
+  { name: "Sugarbush Resort", lat: 44.1356, lng: -72.8979, radius: 20, boost: 1.20 },
+  { name: "Stowe Mountain", lat: 44.5284, lng: -72.7815, radius: 20, boost: 1.25 },
+  { name: "Jay Peak", lat: 44.9375, lng: -72.5064, radius: 20, boost: 1.15 },
+  { name: "Stratton Mountain", lat: 43.1131, lng: -72.9081, radius: 20, boost: 1.20 },
+  { name: "Mount Snow", lat: 42.9601, lng: -72.9209, radius: 20, boost: 1.15 },
+  { name: "Woodstock VT", lat: 43.6235, lng: -72.5185, radius: 15, boost: 1.15 },
+  { name: "Stowe Village", lat: 44.4654, lng: -72.6874, radius: 15, boost: 1.20 },
+  { name: "Manchester VT", lat: 43.1631, lng: -73.0723, radius: 15, boost: 1.10 },
+  { name: "Lake Champlain (Burlington)", lat: 44.4759, lng: -73.2121, radius: 15, boost: 1.15 },
+];
+
+const KNOWN_VACATION_CITIES: Record<string, number> = {
+  "mendon": 1.25,
+  "killington": 1.35,
+  "ludlow": 1.20,
+  "stowe": 1.30,
+  "warren": 1.20,
+  "waitsfield": 1.20,
+  "woodstock": 1.15,
+  "manchester": 1.10,
+  "dover": 1.15,
+  "wilmington": 1.15,
+  "jamaica": 1.10,
+  "winhall": 1.15,
+  "plymouth": 1.10,
+  "bridgewater": 1.10,
+  "sherburne": 1.25,
+  "rutland": 1.0,
+  "rutland town": 0.90,
+  "rutland city": 1.0,
 };
+
+const NON_VACATION_PENALTY = 0.70;
+
+function haversineDistance(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const R = 3958.8;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLng = (lng2 - lng1) * Math.PI / 180;
+  const a = Math.sin(dLat / 2) ** 2 +
+    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+    Math.sin(dLng / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+export function getVacationMarketModifier(
+  city?: string,
+  lat?: number | null,
+  lng?: number | null
+): { modifier: number; nearestAttraction: string | null; isVacationMarket: boolean } {
+  const cityLower = (city || "").trim().toLowerCase();
+
+  if (cityLower in KNOWN_VACATION_CITIES) {
+    const mod = KNOWN_VACATION_CITIES[cityLower];
+    const isVac = mod > 1.0;
+    let attraction: string | null = null;
+    if (cityLower === "mendon" || cityLower === "killington" || cityLower === "sherburne") {
+      attraction = "Killington Ski Resort";
+    } else if (isVac) {
+      attraction = cityLower.charAt(0).toUpperCase() + cityLower.slice(1) + " area";
+    }
+    return { modifier: mod, nearestAttraction: attraction, isVacationMarket: isVac };
+  }
+
+  if (lat != null && lng != null) {
+    let bestBoost = 0;
+    let bestName: string | null = null;
+    for (const market of VACATION_MARKETS) {
+      const dist = haversineDistance(lat, lng, market.lat, market.lng);
+      if (dist <= market.radius) {
+        const proximityFactor = 1 - (dist / market.radius) * 0.3;
+        const effectiveBoost = 1 + (market.boost - 1) * proximityFactor;
+        if (effectiveBoost > bestBoost) {
+          bestBoost = effectiveBoost;
+          bestName = market.name;
+        }
+      }
+    }
+    if (bestBoost > 1) {
+      return { modifier: bestBoost, nearestAttraction: bestName, isVacationMarket: true };
+    }
+  }
+
+  return { modifier: NON_VACATION_PENALTY, nearestAttraction: null, isVacationMarket: false };
+}
 
 export function getFallbackEstimate(
   listingPrice: number,
   bedrooms: number,
   city?: string,
-  lotSizeSqft?: number | null
-): AirDNAEstimate {
+  lotSizeSqft?: number | null,
+  lat?: number | null,
+  lng?: number | null
+): AirDNAEstimate & { vacationMarket: { modifier: number; nearestAttraction: string | null; isVacationMarket: boolean } } {
   const beds = bedrooms || 2;
-  const normalizedCity = (city || "").trim();
-  const cityKey = Object.keys(LOCATION_PARAMS).find(
-    k => k.toLowerCase() === normalizedCity.toLowerCase()
-  ) || (normalizedCity.toLowerCase().includes("mendon") ? "Mendon" :
-        normalizedCity.toLowerCase().includes("rutland town") ? "Rutland Town" : "Rutland");
-  const loc = LOCATION_PARAMS[cityKey];
 
-  let revenue = loc.base;
+  let revenue = BASE_REVENUE;
   for (let i = 1; i <= beds; i++) {
-    revenue += i <= 4 ? loc.perBed : Math.round(loc.perBed * 0.85);
+    revenue += i <= 4 ? PER_BED_REVENUE : Math.round(PER_BED_REVENUE * 0.85);
   }
 
   const lotAcres = lotSizeSqft ? lotSizeSqft / 43560 : null;
@@ -143,7 +225,9 @@ export function getFallbackEstimate(
   else if (pricePerBed < 200000) qualMod = 1.05;
   else qualMod = 1.10;
 
-  const annualRevenue = Math.round(revenue * lotMod * qualMod);
+  const vacationMarket = getVacationMarketModifier(city, lat, lng);
+
+  const annualRevenue = Math.round(revenue * lotMod * qualMod * vacationMarket.modifier);
 
   const baseOcc = beds <= 2 ? 0.65 : beds <= 4 ? 0.62 : 0.58;
   const averageDailyRate = Math.round((annualRevenue / (365 * baseOcc)) * 100) / 100;
@@ -152,5 +236,6 @@ export function getFallbackEstimate(
     annualRevenue,
     averageDailyRate,
     occupancyRate: Math.round(baseOcc * 10000) / 100,
+    vacationMarket,
   };
 }

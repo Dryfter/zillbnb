@@ -324,7 +324,7 @@ export default function PropertyDetails() {
                     <h4 className="font-semibold text-foreground">How estimates are calculated</h4>
                     <div className="space-y-2 text-muted-foreground leading-relaxed">
                       <p>
-                        <strong className="text-foreground">Annual Revenue:</strong> Estimated using AirDNA Rentalizer data when available. When unavailable, a heuristic model is used: nightly rate of $80 + ($40/bedroom) over 365 days at 55-70% occupancy.
+                        <strong className="text-foreground">Annual Revenue:</strong> Estimated using AirDNA Rentalizer data when available. When unavailable, a location-aware heuristic model is used that factors in bedroom count, lot size, listing price quality, and vacation market proximity (e.g., proximity to ski resorts like Killington adds a revenue boost; non-vacation markets receive a reduction).
                       </p>
                       <p>
                         <strong className="text-foreground">Variable Costs:</strong> Property management at 15% of revenue, plus cleaning & local management at $350/mo.

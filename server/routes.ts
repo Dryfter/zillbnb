@@ -343,6 +343,69 @@ export async function registerRoutes(
     });
   });
 
+  app.post(api.quickAnalyze.path, async (req, res) => {
+    try {
+      const input = api.quickAnalyze.input.parse(req.body);
+      const estimate = getFallbackEstimate(
+        input.listingPrice, input.bedrooms, input.city,
+        input.lotSizeSqft, input.lat, input.lng
+      );
+
+      const price = input.listingPrice;
+      const annualRevenue = estimate.annualRevenue;
+
+      const propertyMgmtFees = Math.round(annualRevenue * PM_FEE_RATE);
+      const cleaningFees = MONTHLY_CLEANING * 12;
+      const totalVariableCosts = propertyMgmtFees + cleaningFees;
+
+      const wifiBill = MONTHLY_WIFI * 12;
+      const utilitiesBill = MONTHLY_UTILITIES * 12;
+      const lawnDriveway = MONTHLY_LAWN * 12;
+      const propertyTaxes = Math.round(price * PROPERTY_TAX_RATE);
+      const insuranceBill = 0;
+      const totalFixedCosts = wifiBill + utilitiesBill + lawnDriveway + propertyTaxes + insuranceBill;
+
+      const noiPreFinancing = annualRevenue - totalVariableCosts - totalFixedCosts;
+
+      const loanAmount = Math.round(price * LTV_RATIO);
+      const monthlyMortgagePayment = calculateMonthlyMortgage(loanAmount, MORTGAGE_RATE, MORTGAGE_TERM_YEARS);
+      const annualMortgage = Math.round(monthlyMortgagePayment * 12);
+      const downPayment = Math.round(price * (1 - LTV_RATIO));
+      const noiPostFinancing = noiPreFinancing - annualMortgage;
+      const cashOnCashReturn = downPayment > 0 ? (noiPostFinancing / downPayment) * 100 : 0;
+
+      res.json({
+        annualRevenue,
+        averageDailyRate: estimate.averageDailyRate,
+        occupancyRate: estimate.occupancyRate,
+        propertyMgmtFees,
+        cleaningFees,
+        wifiBill,
+        utilitiesBill,
+        lawnDriveway,
+        propertyTaxes,
+        insuranceBill,
+        totalVariableCosts,
+        totalFixedCosts,
+        noiPreFinancing,
+        annualMortgage,
+        downPayment,
+        noiPostFinancing,
+        cashOnCashReturn: Math.round(cashOnCashReturn * 100) / 100,
+        mortgageRate: MORTGAGE_RATE,
+        loanAmount,
+        listingPrice: price,
+        vacationMarket: estimate.vacationMarket,
+      });
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message, field: err.errors[0].path.join('.') });
+      }
+      console.error("[QuickAnalyze] Error:", err);
+      res.status(500).json({ message: "Failed to analyze property" });
+    }
+  });
+
   app.get(api.zillow.search.path, async (req, res) => {
     try {
       const location = req.query.location as string;

@@ -1,7 +1,7 @@
 # ZillBNB - Short-Term Rental Investment Analyzer
 
 ## Overview
-A web application that automatically pulls active single-family homes for sale in Rutland and Mendon, VT from MLS data (via Realty in US API / RapidAPI) and estimates short-term rental revenue using AirDNA data. Displays listing price, beds/baths/sqft/acreage, estimated annual revenue, full P&L breakdown with financing, and cash-on-cash return on a filterable dashboard.
+A web application that automatically pulls active single-family homes for sale in Rutland and Mendon, VT from MLS data (via Realty in US API / RapidAPI) and estimates short-term rental revenue using a location-aware heuristic model with vacation market modifiers. Displays listing price, beds/baths/sqft/acreage, estimated annual revenue, full P&L breakdown with financing, and cash-on-cash return on a filterable dashboard. Includes an "Analyze" page for instant P&L analysis on any address.
 
 ## Architecture
 - **Frontend**: React + TypeScript + TailwindCSS + shadcn/ui
@@ -11,15 +11,17 @@ A web application that automatically pulls active single-family homes for sale i
 
 ## Key Files
 - `shared/schema.ts` - Database schema and shared types
-- `shared/routes.ts` - API contract definitions
+- `shared/routes.ts` - API contract definitions (includes quickAnalyze endpoint)
 - `server/routes.ts` - Express route handlers, sync logic, financial model constants
 - `server/zillow.ts` - Realty in US API integration (property search)
-- `server/airdna.ts` - AirDNA API integration (rental revenue estimates with fallback model)
+- `server/airdna.ts` - AirDNA API + fallback heuristic with vacation market modifiers, haversine distance calc
 - `server/storage.ts` - Database CRUD operations
 - `client/src/pages/Dashboard.tsx` - Main dashboard with auto-sync, filters, and property cards
-- `client/src/pages/PropertyDetails.tsx` - Property detail view with full P&L, listing link, STR ordinance link, methodology info
+- `client/src/pages/PropertyDetails.tsx` - Property detail view with full P&L, listing link, STR ordinance link
+- `client/src/pages/AnalyzeProperty.tsx` - Address search page: enter any property details → instant P&L analysis
 - `client/src/components/properties/PropertyFilters.tsx` - Filter/sort panel with town multi-select
 - `client/src/components/properties/PropertyCard.tsx` - Property card with acreage display
+- `client/src/components/layout/AppLayout.tsx` - Header with nav links (Dashboard, Analyze, Search)
 - `client/src/hooks/use-properties.ts` - React Query hooks for all data fetching
 
 ## Environment Variables
@@ -33,16 +35,20 @@ A web application that automatically pulls active single-family homes for sale i
 - Auto-analyzes each property for rental revenue (AirDNA with fallback heuristic model)
 - Full P&L breakdown on detail page: revenue, variable costs, fixed costs, NOI, mortgage, CoC
 - Property detail pages with listing links (Realtor.com), STR ordinance links, lot acreage
+- **Analyze page** (`/analyze`): Enter any address + property details for instant P&L without saving to DB
+- **Vacation market modifier**: Properties near ski resorts get a revenue boost; non-vacation markets get a penalty
+- Header navigation: Dashboard, Analyze, Search
 - Info popover explaining calculation methodology
 - Background sync with real-time progress updates
 
 ## Financial Model (based on user's custom spreadsheet)
 - **Revenue**: AirDNA estimate (when quota available) or location-aware heuristic model
 - **Revenue Heuristic** (in `server/airdna.ts`): Calibrated against 3 real data points (Fernwood $150K, Campbell $110K, Post Rd $105K)
-  - Location base + per-bedroom increment (Mendon: $38K+$21K/bed, Rutland: $25K+$17K/bed, Rutland Town: $22K+$15K/bed)
-  - Diminishing returns above 4 bedrooms (85% rate)
+  - Unified base: $28K + $17K/bedroom (diminishing at 85% above 4 bedrooms)
   - Lot size modifier: <0.25ac → -15%, <0.5ac → -5%, 0.5-1ac → 0%, 1-5ac → +5%, 5ac+ → +10%
   - Price/quality modifier: <$50K/bed → -10%, $50-100K/bed → 0%, $100-200K/bed → +5%, $200K+/bed → +10%
+  - **Vacation market modifier**: Mendon +25%, Killington +35%, Stowe +30%, Ludlow/Okemo +20%, etc. Non-vacation cities get -30% penalty. Rutland = 1.0x (neutral), Rutland Town = 0.90x
+  - Geo-proximity: if lat/lng provided, uses haversine distance to 12 major VT ski/tourist destinations (radius-based boost with proximity falloff)
   - Occupancy derived from bedroom count (2-bed: 65%, 3-4 bed: 62%, 5+ bed: 58%)
 - **Variable costs**: Property management (15% of revenue) + Cleaning & local management ($350/mo)
 - **Fixed costs**: WiFi ($85/mo), Utilities ($600/mo), Lawn & driveway ($350/mo), Property taxes (1.83% of listing price annually)
@@ -52,8 +58,15 @@ A web application that automatically pulls active single-family homes for sale i
 - **NOI Post-Financing**: NOI Pre-Financing - Annual mortgage
 - **Cash-on-Cash Return**: NOI Post-Financing / Down Payment × 100
 - Constants defined at top of `server/routes.ts` for easy adjustment
-- Reanalyze all: POST `/api/properties/reanalyze-all` recalculates all properties with current model
+
+## API Endpoints
+- POST `/api/quick-analyze` - Instant P&L analysis without saving (accepts address, city, price, bedrooms, lotSizeSqft, lat, lng)
+- POST `/api/properties/reanalyze-all` - Recalculates all properties with current model
+- GET/POST/PUT/DELETE `/api/properties` - CRUD operations
+- POST `/api/sync` - Trigger MLS sync
+- GET `/api/sync/status` - Check sync progress
 
 ## Covered Areas
 - Rutland, VT (including Rutland Town)
 - Mendon, VT
+- Analyze page supports any Vermont city/address

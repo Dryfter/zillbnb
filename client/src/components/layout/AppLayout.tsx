@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Building } from "lucide-react";
+import { Building, BarChart3, Search } from "lucide-react";
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
@@ -18,10 +18,29 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                   ZillBNB
                 </span>
               </Link>
+              <nav className="hidden sm:flex items-center gap-1">
+                <Link href="/">
+                  <span className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors cursor-pointer ${location === "/" ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground"}`} data-testid="nav-dashboard">
+                    Dashboard
+                  </span>
+                </Link>
+                <Link href="/analyze">
+                  <span className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${location === "/analyze" ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground"}`} data-testid="nav-analyze">
+                    <BarChart3 className="h-3.5 w-3.5" />
+                    Analyze
+                  </span>
+                </Link>
+                <Link href="/search">
+                  <span className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${location === "/search" ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground"}`} data-testid="nav-search">
+                    <Search className="h-3.5 w-3.5" />
+                    Search
+                  </span>
+                </Link>
+              </nav>
             </div>
 
             <div className="flex items-center gap-3">
-              <span className="text-sm text-muted-foreground hidden sm:inline" data-testid="text-tagline">
+              <span className="text-sm text-muted-foreground hidden md:inline" data-testid="text-tagline">
                 Vermont STR Analysis
               </span>
             </div>
