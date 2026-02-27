@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { 
   ArrowLeft, MapPin, Building, Sparkles, AlertCircle, 
   Trash2, Pencil, BarChart3, TrendingUp, DollarSign, Activity,
-  BedDouble, Bath, Ruler, Calendar, Home, ExternalLink, Info, Trees
+  BedDouble, Bath, Ruler, Calendar, Home, ExternalLink, Info, Trees, ScrollText
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -25,6 +25,47 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+
+const STR_ORDINANCES: Record<string, { label: string; url: string; note?: string }> = {
+  "Rutland": {
+    label: "City of Rutland — Planning & Zoning (STR Regulations)",
+    url: "https://www.rutlandcity.org/departments/planning-zoning-department/",
+    note: "The City of Rutland manages STRs through its planning and zoning department.",
+  },
+  "Rutland Town": {
+    label: "Town of Rutland — Short-Term Rental Ordinance (PDF)",
+    url: "https://www.rutlandtown.com/wp-content/uploads/2024/02/2.2024-Short-Term-Rental-Ordinance.pdf",
+    note: "Adopted Feb 2024. Registration required, $400 fine for operating without one.",
+  },
+  "Mendon": {
+    label: "Town of Mendon — Short-Term Rental Ordinance (PDF)",
+    url: "https://www.mendonvt.gov/wp-content/uploads/2025/12/Mendon-Short-Term-Rental-Ordinance-FINAL-12-15-25.pdf",
+    note: "Effective April 2026. Registration and designated local manager required.",
+  },
+};
+
+function StrOrdinanceLink({ city }: { city: string }) {
+  const ordinance = STR_ORDINANCES[city];
+  if (!ordinance) return null;
+
+  return (
+    <div className="space-y-1" data-testid="section-str-ordinance">
+      <a
+        href={ordinance.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex items-center gap-2 text-primary hover:underline font-medium text-sm"
+        data-testid="link-str-ordinance"
+      >
+        <ScrollText className="h-4 w-4" />
+        {ordinance.label}
+      </a>
+      {ordinance.note && (
+        <p className="text-xs text-muted-foreground ml-6">{ordinance.note}</p>
+      )}
+    </div>
+  );
+}
 
 export default function PropertyDetails() {
   const [, params] = useRoute("/properties/:id");
@@ -224,8 +265,8 @@ export default function PropertyDetails() {
               </div>
             </div>
 
-            {listingUrl && (
-              <div className="mt-6 pt-6 border-t border-border/50">
+            <div className="mt-6 pt-6 border-t border-border/50 space-y-3">
+              {listingUrl && (
                 <a
                   href={listingUrl}
                   target="_blank"
@@ -236,8 +277,9 @@ export default function PropertyDetails() {
                   <ExternalLink className="h-4 w-4" />
                   View full listing on Realtor.com
                 </a>
-              </div>
-            )}
+              )}
+              <StrOrdinanceLink city={property.city} />
+            </div>
 
             {(property.zestimate || property.rentZestimate) && (
               <div className="mt-6 pt-6 border-t border-border/50">
