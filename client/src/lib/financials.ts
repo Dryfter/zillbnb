@@ -1,3 +1,93 @@
+const BASE_REVENUE = 28000;
+const PER_BED_REVENUE = 17000;
+
+const KNOWN_VACATION_CITIES: Record<string, number> = {
+  "mendon": 1.25,
+  "killington": 1.35,
+  "ludlow": 1.20,
+  "stowe": 1.30,
+  "warren": 1.20,
+  "waitsfield": 1.20,
+  "woodstock": 1.15,
+  "manchester": 1.10,
+  "dover": 1.10,
+  "wilmington": 1.10,
+  "jamaica": 1.10,
+  "winhall": 1.15,
+  "lincoln": 1.10,
+  "fayston": 1.15,
+  "sherburne": 1.30,
+  "bridgewater": 1.10,
+  "plymouth": 1.10,
+  "pittsfield": 1.15,
+  "stockbridge": 1.10,
+  "rochester": 1.05,
+  "rutland town": 1.0,
+  "rutland": 0.85,
+  "castleton": 0.80,
+  "fair haven": 0.75,
+  "poultney": 0.75,
+  "brandon": 0.80,
+  "proctor": 0.80,
+  "west rutland": 0.80,
+  "clarendon": 0.85,
+};
+
+export function estimateRevenue(bedrooms: number, listingPrice: number, city?: string, lotSizeSqft?: number | null): number {
+  const beds = Math.max(bedrooms, 0);
+  let revenue = BASE_REVENUE;
+  for (let i = 1; i <= beds; i++) {
+    revenue += i <= 4 ? PER_BED_REVENUE : Math.round(PER_BED_REVENUE * 0.85);
+  }
+
+  const lotAcres = lotSizeSqft ? lotSizeSqft / 43560 : null;
+  let lotMod = 1.0;
+  if (lotAcres !== null && lotAcres > 0) {
+    if (lotAcres < 0.25) lotMod = 0.85;
+    else if (lotAcres < 0.5) lotMod = 0.95;
+    else if (lotAcres <= 1.0) lotMod = 1.0;
+    else if (lotAcres <= 5.0) lotMod = 1.05;
+    else lotMod = 1.10;
+  }
+
+  const pricePerBed = listingPrice / Math.max(beds, 1);
+  let qualMod = 1.0;
+  if (pricePerBed < 50000) qualMod = 0.90;
+  else if (pricePerBed < 100000) qualMod = 1.0;
+  else if (pricePerBed < 200000) qualMod = 1.05;
+  else qualMod = 1.10;
+
+  let vacMod = 1.0;
+  if (city) {
+    const key = city.toLowerCase().trim();
+    if (key in KNOWN_VACATION_CITIES) {
+      vacMod = KNOWN_VACATION_CITIES[key];
+    }
+  }
+
+  return Math.round(revenue * lotMod * qualMod * vacMod);
+}
+
+export function quickCoc(bedrooms: number, listingPrice: number, city?: string, lotSizeSqft?: number | null): number {
+  const revenue = estimateRevenue(bedrooms, listingPrice, city, lotSizeSqft);
+  const fin = computeFinancials({
+    listingPrice,
+    estimatedAnnualRevenue: revenue,
+    propertyMgmtFees: null,
+    cleaningFees: null,
+    wifiBill: null,
+    utilitiesBill: null,
+    lawnDriveway: null,
+    propertyTaxes: null,
+    noiPreFinancing: null,
+    annualMortgage: null,
+    downPayment: null,
+    mortgageRate: null,
+    noiPostFinancing: null,
+  });
+  return fin.coc;
+}
+
 const PM_FEE_RATE = 0.15;
 const MONTHLY_CLEANING = 350;
 const MONTHLY_WIFI = 85;
