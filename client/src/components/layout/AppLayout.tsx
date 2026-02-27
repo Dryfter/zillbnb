@@ -1,5 +1,15 @@
 import { Link, useLocation } from "wouter";
-import { Building, BarChart3, Search } from "lucide-react";
+import { BarChart3, Search } from "lucide-react";
+
+function ZillBNBLogo() {
+  return (
+    <span className="font-display font-black text-xl tracking-tight select-none" data-testid="text-app-name">
+      <span className="text-[#E50914]" style={{ fontStyle: "italic", letterSpacing: "-0.05em" }}>Z</span>
+      <span className="text-foreground">ill</span>
+      <span className="text-[#E50914]" style={{ fontStyle: "italic" }}>BNB</span>
+    </span>
+  );
+}
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
@@ -10,13 +20,11 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex h-16 items-center justify-between">
             <div className="flex items-center gap-6">
-              <Link href="/" className="flex items-center gap-2 transition-opacity hover:opacity-80">
-                <div className="bg-primary text-primary-foreground p-1.5 rounded-lg">
-                  <Building className="h-5 w-5" />
+              <Link href="/" className="flex items-center gap-1.5 transition-opacity hover:opacity-80">
+                <div className="bg-[#141414] text-white p-1 rounded-md flex items-center justify-center w-8 h-8">
+                  <span className="font-black text-[#E50914] text-lg leading-none" style={{ fontStyle: "italic" }}>Z</span>
                 </div>
-                <span className="font-display font-bold text-lg" data-testid="text-app-name">
-                  ZillBNB
-                </span>
+                <ZillBNBLogo />
               </Link>
               <nav className="hidden sm:flex items-center gap-1">
                 <Link href="/">
