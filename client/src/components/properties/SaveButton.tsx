@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
+import { computeFinancials } from "@/lib/financials";
 
 interface SaveButtonProps {
   property: {
@@ -53,7 +54,7 @@ export function SaveButton({ property, source = "dashboard", className = "" }: S
         imageUrl: property.imageUrl || null,
         listingUrl: property.listingUrl || null,
         estimatedAnnualRevenue: property.estimatedAnnualRevenue || null,
-        cashOnCashReturn: property.cashOnCashReturn ? Number(property.cashOnCashReturn) : null,
+        cashOnCashReturn: property.estimatedAnnualRevenue ? computeFinancials(property as any).coc : null,
         source,
       };
       const res = await apiRequest("POST", "/api/saved", body);

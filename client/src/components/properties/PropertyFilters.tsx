@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react";
 import { Filter, X, ChevronDown, ChevronUp, Check, MapPin } from "lucide-react";
+import { computeFinancials } from "@/lib/financials";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -381,7 +382,7 @@ export function applyFilters(
     if (filters.minBedrooms != null && (p.bedrooms == null || p.bedrooms < filters.minBedrooms)) return false;
     if (filters.maxBedrooms != null && (p.bedrooms == null || p.bedrooms > filters.maxBedrooms)) return false;
 
-    const coc = p.cashOnCashReturn != null ? Number(p.cashOnCashReturn) : null;
+    const coc = p.isAnalyzed ? computeFinancials(p).coc : null;
     if (filters.minCoc != null && (coc == null || coc < filters.minCoc)) return false;
     if (filters.maxCoc != null && (coc == null || coc > filters.maxCoc)) return false;
 
@@ -404,8 +405,8 @@ export function applyFilters(
 
     switch (filters.sortBy) {
       case "cashOnCashReturn":
-        aVal = Number(a.cashOnCashReturn) || 0;
-        bVal = Number(b.cashOnCashReturn) || 0;
+        aVal = a.isAnalyzed ? computeFinancials(a).coc : 0;
+        bVal = b.isAnalyzed ? computeFinancials(b).coc : 0;
         break;
       case "estimatedAnnualRevenue":
         aVal = a.estimatedAnnualRevenue || 0;

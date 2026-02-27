@@ -1,6 +1,7 @@
 import { Link } from "wouter";
 import { MapPin, TrendingUp, BedDouble, Bath, Ruler, Trees } from "lucide-react";
 import { formatCurrency, formatPercent } from "@/lib/formatters";
+import { computeFinancials } from "@/lib/financials";
 import type { PropertyResponse } from "@shared/routes";
 import { Badge } from "@/components/ui/badge";
 import { SaveButton } from "./SaveButton";
@@ -19,6 +20,7 @@ function formatAcres(lotSizeSqft: number | null | undefined): string | null {
 export function PropertyCard({ property }: PropertyCardProps) {
   const fallbackImage = "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=800&h=600&fit=crop";
   const acreage = formatAcres(property.lotSize);
+  const fin = property.isAnalyzed ? computeFinancials(property) : null;
 
   return (
     <Link href={`/properties/${property.id}`} className="group block" data-testid={`card-property-${property.id}`}>
@@ -36,10 +38,10 @@ export function PropertyCard({ property }: PropertyCardProps) {
             <SaveButton property={property} source="dashboard" />
           </div>
           <div className="absolute top-4 right-4 flex gap-2">
-            {property.isAnalyzed ? (
+            {property.isAnalyzed && fin ? (
               <Badge className="bg-white/90 text-black hover:bg-white backdrop-blur-sm border-none shadow-sm font-semibold">
                 <TrendingUp className="w-3 h-3 mr-1 text-emerald-600" />
-                {formatPercent(property.cashOnCashReturn)}
+                {formatPercent(fin.coc)}
               </Badge>
             ) : (
               <Badge variant="secondary" className="bg-white/90 text-black hover:bg-white backdrop-blur-sm border-none shadow-sm">
@@ -97,8 +99,8 @@ export function PropertyCard({ property }: PropertyCardProps) {
             <div className="h-8 w-px bg-border"></div>
             <div className="flex flex-col items-end">
               <span className="text-muted-foreground text-xs uppercase tracking-wider font-semibold">CoC Return</span>
-              <span className={`font-semibold ${property.isAnalyzed && Number(property.cashOnCashReturn) > 5 ? 'text-emerald-600' : 'text-foreground'}`} data-testid={`text-coc-${property.id}`}>
-                {property.isAnalyzed ? formatPercent(property.cashOnCashReturn) : "---"}
+              <span className={`font-semibold ${fin && fin.coc > 5 ? 'text-emerald-600' : 'text-foreground'}`} data-testid={`text-coc-${property.id}`}>
+                {fin ? formatPercent(fin.coc) : "---"}
               </span>
             </div>
           </div>
