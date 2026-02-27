@@ -173,7 +173,11 @@ export default function ZillowSearch() {
                           return (
                             <>
                               <span
-                                className="inline-flex items-center gap-1 font-semibold px-2 py-0.5 rounded-md text-xs bg-primary/10 text-primary"
+                                className={`inline-flex items-center gap-1 font-semibold px-2 py-0.5 rounded-md text-xs ${
+                                  rev > 101000 ? "bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400"
+                                  : rev >= 50000 ? "bg-blue-100 dark:bg-blue-950/40 text-blue-700 dark:text-blue-400"
+                                  : "bg-red-100 dark:bg-red-950/40 text-red-700 dark:text-red-400"
+                                }`}
                                 data-testid={`text-rev-${result.zpid}`}
                               >
                                 <DollarSign className="h-3 w-3" />
