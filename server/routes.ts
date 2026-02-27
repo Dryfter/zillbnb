@@ -3,7 +3,7 @@ import type { Server } from "http";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { z } from "zod";
-import { searchZillowProperties } from "./zillow";
+import { searchZillowProperties, lookupPropertyListing } from "./zillow";
 import { getAirDNAEstimate, getFallbackEstimate } from "./airdna";
 import type { ZillowSearchResult } from "@shared/schema";
 
@@ -374,6 +374,16 @@ export async function registerRoutes(
       const noiPostFinancing = noiPreFinancing - annualMortgage;
       const cashOnCashReturn = downPayment > 0 ? (noiPostFinancing / downPayment) * 100 : 0;
 
+      let imageUrl: string | null = null;
+      let listingUrl: string | null = null;
+      try {
+        const lookupResult = await lookupPropertyListing(input.address, input.city, input.state);
+        imageUrl = lookupResult.imageUrl;
+        listingUrl = lookupResult.listingUrl;
+      } catch (lookupErr) {
+        console.log("[QuickAnalyze] Listing lookup failed (non-fatal):", lookupErr);
+      }
+
       res.json({
         annualRevenue,
         averageDailyRate: estimate.averageDailyRate,
@@ -396,6 +406,8 @@ export async function registerRoutes(
         loanAmount,
         listingPrice: price,
         vacationMarket: estimate.vacationMarket,
+        imageUrl,
+        listingUrl,
       });
     } catch (err) {
       if (err instanceof z.ZodError) {

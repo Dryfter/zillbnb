@@ -10,7 +10,8 @@ import { Link } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowLeft, Search, BarChart3, TrendingUp, DollarSign,
-  MapPin, BedDouble, Ruler, Trees, Loader2, Mountain, AlertTriangle
+  MapPin, BedDouble, Ruler, Trees, Loader2, Mountain, AlertTriangle,
+  ExternalLink, Home
 } from "lucide-react";
 
 interface AnalysisResult {
@@ -39,6 +40,8 @@ interface AnalysisResult {
     nearestAttraction: string | null;
     isVacationMarket: boolean;
   };
+  imageUrl: string | null;
+  listingUrl: string | null;
 }
 
 export default function AnalyzeProperty() {
@@ -263,20 +266,55 @@ export default function AnalyzeProperty() {
                 exit={{ opacity: 0 }}
                 className="space-y-6"
               >
-                <div className="bg-card border border-border/60 rounded-3xl p-6 md:p-8 shadow-sm">
-                  <div className="flex items-start justify-between mb-6">
-                    <div>
-                      <h2 className="text-2xl font-bold font-display" data-testid="text-result-address">{address}</h2>
-                      <p className="text-muted-foreground flex items-center gap-1 mt-1">
-                        <MapPin className="h-4 w-4" />
-                        {city}, {state} {zip}
-                      </p>
+                <div className="bg-card border border-border/60 rounded-3xl overflow-hidden shadow-sm">
+                  {result.imageUrl && (
+                    <div className="relative w-full h-48 md:h-56 bg-muted" data-testid="img-property-cover">
+                      <img
+                        src={result.imageUrl}
+                        alt={`${address}, ${city}`}
+                        className="w-full h-full object-cover"
+                        onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                      />
+                      {result.listingUrl && (
+                        <a
+                          href={result.listingUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="absolute top-3 right-3 bg-black/60 hover:bg-black/80 text-white text-xs font-medium px-3 py-1.5 rounded-full flex items-center gap-1.5 backdrop-blur-sm transition-colors"
+                          data-testid="link-listing"
+                        >
+                          View Listing <ExternalLink className="h-3 w-3" />
+                        </a>
+                      )}
                     </div>
-                    <div className="text-right">
-                      <p className="text-sm text-muted-foreground">Listing Price</p>
-                      <p className="text-2xl font-bold" data-testid="text-result-price">{formatCurrency(result.listingPrice)}</p>
+                  )}
+                  {!result.imageUrl && result.listingUrl && (
+                    <div className="px-6 pt-6 md:px-8 md:pt-8">
+                      <a
+                        href={result.listingUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline font-medium"
+                        data-testid="link-listing"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" /> View Listing on Realtor.com
+                      </a>
                     </div>
-                  </div>
+                  )}
+                  <div className="p-6 md:p-8">
+                    <div className="flex items-start justify-between mb-6">
+                      <div>
+                        <h2 className="text-2xl font-bold font-display" data-testid="text-result-address">{address}</h2>
+                        <p className="text-muted-foreground flex items-center gap-1 mt-1">
+                          <MapPin className="h-4 w-4" />
+                          {city}, {state} {zip}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-sm text-muted-foreground">Listing Price</p>
+                        <p className="text-2xl font-bold" data-testid="text-result-price">{formatCurrency(result.listingPrice)}</p>
+                      </div>
+                    </div>
 
                   {result.vacationMarket.isVacationMarket ? (
                     <div className="flex items-center gap-2 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400 px-4 py-2.5 rounded-xl text-sm mb-6" data-testid="badge-vacation-market">
@@ -298,6 +336,7 @@ export default function AnalyzeProperty() {
                       </span>
                     </div>
                   )}
+                  </div>
                 </div>
 
                 <div className="bg-primary text-primary-foreground rounded-3xl p-6 md:p-8 shadow-2xl overflow-hidden relative">

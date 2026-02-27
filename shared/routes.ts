@@ -144,6 +144,8 @@ export const api = {
           nearestAttraction: z.string().nullable(),
           isVacationMarket: z.boolean(),
         }),
+        imageUrl: z.string().nullable(),
+        listingUrl: z.string().nullable(),
       }),
       400: errorSchemas.validation,
       500: errorSchemas.internal,

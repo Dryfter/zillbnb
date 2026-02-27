@@ -17,6 +17,73 @@ function parseCityState(location: string): { city: string; stateCode: string } {
   };
 }
 
+export async function lookupPropertyListing(
+  address: string,
+  city: string,
+  stateCode: string = "VT"
+): Promise<{ imageUrl: string | null; listingUrl: string | null }> {
+  if (!RAPIDAPI_KEY) {
+    return { imageUrl: null, listingUrl: null };
+  }
+
+  const url = `https://${REALTY_HOST}/properties/v3/list`;
+  const streetNumber = address.match(/^\d+/)?.[0] || "";
+  const streetWords = address.replace(/^\d+\s*/, "").split(/\s+/).slice(0, 2).join(" ");
+  const keyword = streetNumber ? `${streetNumber} ${streetWords}` : streetWords;
+
+  console.log(`[Property Lookup] Searching: "${keyword}" in ${city}, ${stateCode}`);
+
+  try {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: {
+        "X-RapidAPI-Key": RAPIDAPI_KEY,
+        "X-RapidAPI-Host": REALTY_HOST,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        limit: 5,
+        offset: 0,
+        status: ["for_sale", "sold", "off_market"],
+        city,
+        state_code: stateCode,
+        type: ["single_family"],
+        keyword,
+      }),
+    });
+
+    if (!response.ok) {
+      console.log(`[Property Lookup] API returned ${response.status}`);
+      return { imageUrl: null, listingUrl: null };
+    }
+
+    const data = await response.json();
+    const results = data.data?.home_search?.results || [];
+
+    const addrLower = address.toLowerCase().replace(/[^a-z0-9]/g, "");
+    const match = results.find((r: any) => {
+      const line = (r.location?.address?.line || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+      return line === addrLower || line.includes(addrLower) || addrLower.includes(line);
+    }) || results[0];
+
+    if (!match) {
+      console.log(`[Property Lookup] No results for "${keyword}"`);
+      return { imageUrl: null, listingUrl: null };
+    }
+
+    const photoUrl = match.primary_photo?.href
+      ? match.primary_photo.href.replace("s.jpg", "od-w480_h360_x2.jpg")
+      : null;
+    const listingUrl = typeof match.href === "string" ? match.href : null;
+
+    console.log(`[Property Lookup] Found: ${match.location?.address?.line}, photo: ${!!photoUrl}, listing: ${!!listingUrl}`);
+    return { imageUrl: photoUrl, listingUrl };
+  } catch (err) {
+    console.log(`[Property Lookup] Error:`, err);
+    return { imageUrl: null, listingUrl: null };
+  }
+}
+
 export async function searchZillowProperties(options: SearchOptions): Promise<{
   results: ZillowSearchResult[];
   totalResults: number;

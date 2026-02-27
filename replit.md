@@ -35,7 +35,7 @@ A web application that automatically pulls active single-family homes for sale i
 - Auto-analyzes each property for rental revenue (AirDNA with fallback heuristic model)
 - Full P&L breakdown on detail page: revenue, variable costs, fixed costs, NOI, mortgage, CoC
 - Property detail pages with listing links (Realtor.com), STR ordinance links, lot acreage
-- **Analyze page** (`/analyze`): Enter any address + property details for instant P&L without saving to DB
+- **Analyze page** (`/analyze`): Enter any address + property details for instant P&L without saving to DB; auto-fetches cover photo and listing link from Realty API
 - **Vacation market modifier**: Properties near ski resorts get a revenue boost; non-vacation markets get a penalty
 - Header navigation: Dashboard, Analyze, Search
 - Info popover explaining calculation methodology
