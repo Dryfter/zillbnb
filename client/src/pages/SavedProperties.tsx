@@ -4,11 +4,11 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { formatCurrency, formatPercent } from "@/lib/formatters";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import type { SavedProperty } from "@shared/schema";
 import {
   Heart, MapPin, BedDouble, Trash2, ExternalLink,
-  TrendingUp, Loader2, LogIn
+  Loader2, LogIn
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -16,6 +16,7 @@ export default function SavedProperties() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [, setLocation] = useLocation();
 
   const { data: saved, isLoading } = useQuery<SavedProperty[]>({
     queryKey: ["/api/saved"],
@@ -104,8 +105,11 @@ export default function SavedProperties() {
           {saved.map((sp) => (
             <div
               key={sp.id}
-              className="bg-card rounded-2xl border border-border/50 overflow-hidden flex flex-col"
+              className={`bg-card rounded-2xl border border-border/50 overflow-hidden flex flex-col transition-shadow hover:shadow-lg ${sp.propertyId ? "cursor-pointer" : ""}`}
               data-testid={`card-saved-${sp.id}`}
+              onClick={() => {
+                if (sp.propertyId) setLocation(`/properties/${sp.propertyId}`);
+              }}
             >
               {sp.imageUrl ? (
                 <div className="relative aspect-[4/3] overflow-hidden bg-muted">
@@ -160,14 +164,7 @@ export default function SavedProperties() {
                       {sp.cashOnCashReturn ? formatPercent(sp.cashOnCashReturn) : "---"}
                     </span>
                   </div>
-                  <div className="flex items-center gap-1">
-                    {sp.propertyId && (
-                      <Link href={`/properties/${sp.propertyId}`}>
-                        <Button variant="ghost" size="sm" className="h-8 w-8 p-0" data-testid={`link-details-${sp.id}`}>
-                          <TrendingUp className="h-4 w-4" />
-                        </Button>
-                      </Link>
-                    )}
+                  <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
                     {sp.listingUrl && (
                       <a href={sp.listingUrl} target="_blank" rel="noopener noreferrer">
                         <Button variant="ghost" size="sm" className="h-8 w-8 p-0" data-testid={`link-listing-${sp.id}`}>
