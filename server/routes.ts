@@ -46,10 +46,10 @@ async function analyzeProperty(propertyId: number) {
   try {
     estimate = await getAirDNAEstimate(fullAddress, bedrooms, bathrooms);
     if (!estimate.annualRevenue || estimate.annualRevenue === 0) {
-      estimate = getFallbackEstimate(property.listingPrice, bedrooms);
+      estimate = getFallbackEstimate(property.listingPrice, bedrooms, property.city, property.lotSize);
     }
   } catch {
-    estimate = getFallbackEstimate(property.listingPrice, bedrooms);
+    estimate = getFallbackEstimate(property.listingPrice, bedrooms, property.city, property.lotSize);
   }
 
   const annualRevenue = estimate.annualRevenue;
@@ -275,6 +275,26 @@ export async function registerRoutes(
       res.status(204).send();
     } catch (err) {
       res.status(404).json({ message: 'Property not found' });
+    }
+  });
+
+  app.post(api.properties.reanalyzeAll.path, async (_req, res) => {
+    try {
+      const allProps = await storage.getProperties();
+      let analyzed = 0;
+      let failed = 0;
+      for (const prop of allProps) {
+        try {
+          await analyzeProperty(prop.id);
+          analyzed++;
+        } catch {
+          failed++;
+        }
+      }
+      res.json({ analyzed, failed });
+    } catch (err) {
+      console.error("[ReanalyzeAll] Error:", err);
+      res.status(500).json({ message: "Failed to reanalyze properties" });
     }
   });
 

@@ -67,6 +67,14 @@ export const api = {
         500: errorSchemas.internal,
       },
     },
+    reanalyzeAll: {
+      method: 'POST' as const,
+      path: '/api/properties/reanalyze-all' as const,
+      responses: {
+        200: z.object({ analyzed: z.number(), failed: z.number() }),
+        500: errorSchemas.internal,
+      },
+    },
   },
   sync: {
     run: {

@@ -37,7 +37,13 @@ A web application that automatically pulls active single-family homes for sale i
 - Background sync with real-time progress updates
 
 ## Financial Model (based on user's custom spreadsheet)
-- **Revenue**: AirDNA estimate or fallback heuristic ($80 + bedrooms×$40/night × 365 × 55-70% occupancy)
+- **Revenue**: AirDNA estimate (when quota available) or location-aware heuristic model
+- **Revenue Heuristic** (in `server/airdna.ts`): Calibrated against 3 real data points (Fernwood $150K, Campbell $110K, Post Rd $105K)
+  - Location base + per-bedroom increment (Mendon: $38K+$21K/bed, Rutland: $25K+$17K/bed, Rutland Town: $22K+$15K/bed)
+  - Diminishing returns above 4 bedrooms (85% rate)
+  - Lot size modifier: <0.25ac → -15%, <0.5ac → -5%, 0.5-1ac → 0%, 1-5ac → +5%, 5ac+ → +10%
+  - Price/quality modifier: <$50K/bed → -10%, $50-100K/bed → 0%, $100-200K/bed → +5%, $200K+/bed → +10%
+  - Occupancy derived from bedroom count (2-bed: 65%, 3-4 bed: 62%, 5+ bed: 58%)
 - **Variable costs**: Property management (15% of revenue) + Cleaning & local management ($350/mo)
 - **Fixed costs**: WiFi ($85/mo), Utilities ($600/mo), Lawn & driveway ($350/mo), Property taxes (1.83% of listing price annually)
 - **Mortgage**: 75% LTV at 7.0% rate, 30-year fixed, standard amortization
@@ -46,6 +52,7 @@ A web application that automatically pulls active single-family homes for sale i
 - **NOI Post-Financing**: NOI Pre-Financing - Annual mortgage
 - **Cash-on-Cash Return**: NOI Post-Financing / Down Payment × 100
 - Constants defined at top of `server/routes.ts` for easy adjustment
+- Reanalyze all: POST `/api/properties/reanalyze-all` recalculates all properties with current model
 
 ## Covered Areas
 - Rutland, VT (including Rutland Town)
