@@ -225,9 +225,14 @@ export function getFallbackEstimate(
   else if (pricePerBed < 200000) qualMod = 1.05;
   else qualMod = 1.10;
 
+  let lowPriceMod = 1.0;
+  if (listingPrice < 100000) lowPriceMod = 0.70;
+  else if (listingPrice < 150000) lowPriceMod = 0.80;
+  else if (listingPrice < 200000) lowPriceMod = 0.90;
+
   const vacationMarket = getVacationMarketModifier(city, lat, lng);
 
-  const annualRevenue = Math.round(revenue * lotMod * qualMod * vacationMarket.modifier);
+  const annualRevenue = Math.round(revenue * lotMod * qualMod * lowPriceMod * vacationMarket.modifier);
 
   const baseOcc = beds <= 2 ? 0.65 : beds <= 4 ? 0.62 : 0.58;
   const averageDailyRate = Math.round((annualRevenue / (365 * baseOcc)) * 100) / 100;

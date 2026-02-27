@@ -57,6 +57,11 @@ export function estimateRevenue(bedrooms: number, listingPrice: number, city?: s
   else if (pricePerBed < 200000) qualMod = 1.05;
   else qualMod = 1.10;
 
+  let lowPriceMod = 1.0;
+  if (listingPrice < 100000) lowPriceMod = 0.70;
+  else if (listingPrice < 150000) lowPriceMod = 0.80;
+  else if (listingPrice < 200000) lowPriceMod = 0.90;
+
   let vacMod = 1.0;
   if (city) {
     const key = city.toLowerCase().trim();
@@ -65,7 +70,7 @@ export function estimateRevenue(bedrooms: number, listingPrice: number, city?: s
     }
   }
 
-  return Math.round(revenue * lotMod * qualMod * vacMod);
+  return Math.round(revenue * lotMod * qualMod * lowPriceMod * vacMod);
 }
 
 export function quickCoc(bedrooms: number, listingPrice: number, city?: string, lotSizeSqft?: number | null): number {
