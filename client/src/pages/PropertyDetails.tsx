@@ -121,6 +121,43 @@ export default function PropertyDetails() {
     ? (acreage < 1 ? `${acreage.toFixed(2)} acres` : `${acreage.toFixed(1)} acres`)
     : null;
 
+  const PM_FEE_RATE = 0.15;
+  const MONTHLY_CLEANING = 350;
+  const MONTHLY_WIFI = 85;
+  const MONTHLY_UTILITIES = 600;
+  const MONTHLY_LAWN = 350;
+  const PROPERTY_TAX_RATE = 0.0183;
+  const MORTGAGE_RATE = 7.0;
+  const LTV_RATIO = 0.75;
+
+  const revenue = property.estimatedAnnualRevenue ?? 0;
+  const price = property.listingPrice ?? 0;
+
+  const computedPmFees = property.propertyMgmtFees ?? Math.round(revenue * PM_FEE_RATE);
+  const computedCleaning = property.cleaningFees ?? MONTHLY_CLEANING * 12;
+  const computedWifi = property.wifiBill ?? MONTHLY_WIFI * 12;
+  const computedUtilities = property.utilitiesBill ?? MONTHLY_UTILITIES * 12;
+  const computedLawn = property.lawnDriveway ?? MONTHLY_LAWN * 12;
+  const computedTaxes = property.propertyTaxes ?? Math.round(price * PROPERTY_TAX_RATE);
+
+  const computedTotalVariable = computedPmFees + computedCleaning;
+  const computedTotalFixed = computedWifi + computedUtilities + computedLawn + computedTaxes;
+  const computedNoiPre = property.noiPreFinancing ?? (revenue - computedTotalVariable - computedTotalFixed);
+
+  const loanAmount = Math.round(price * LTV_RATIO);
+  const monthlyRate = MORTGAGE_RATE / 100 / 12;
+  const n = 360;
+  const monthlyPayment = loanAmount > 0 && monthlyRate > 0
+    ? loanAmount * (monthlyRate * Math.pow(1 + monthlyRate, n)) / (Math.pow(1 + monthlyRate, n) - 1)
+    : 0;
+  const computedMortgage = property.annualMortgage ?? Math.round(monthlyPayment * 12);
+  const computedDown = property.downPayment ?? Math.round(price * (1 - LTV_RATIO));
+  const computedMortgageRate = property.mortgageRate != null ? Number(property.mortgageRate) : MORTGAGE_RATE;
+  const computedNoiPost = property.noiPostFinancing ?? (computedNoiPre - computedMortgage);
+  const computedCoC = property.cashOnCashReturn != null
+    ? Number(property.cashOnCashReturn)
+    : (computedDown > 0 ? Number(((computedNoiPost / computedDown) * 100).toFixed(1)) : 0);
+
   return (
     <AppLayout>
       <div className="mb-6">
@@ -409,11 +446,11 @@ export default function PropertyDetails() {
                       <div className="space-y-1.5 text-sm">
                         <div className="flex justify-between">
                           <span className="text-white/70">Property Mgmt (15%)</span>
-                          <span className="text-white font-medium" data-testid="text-pm-fees">-{formatCurrency(property.propertyMgmtFees)}</span>
+                          <span className="text-white font-medium" data-testid="text-pm-fees">-{formatCurrency(computedPmFees)}</span>
                         </div>
                         <div className="flex justify-between">
                           <span className="text-white/70">Cleaning & Local Mgmt</span>
-                          <span className="text-white font-medium" data-testid="text-cleaning">-{formatCurrency(property.cleaningFees)}</span>
+                          <span className="text-white font-medium" data-testid="text-cleaning">-{formatCurrency(computedCleaning)}</span>
                         </div>
                       </div>
                     </div>
@@ -423,19 +460,19 @@ export default function PropertyDetails() {
                       <div className="space-y-1.5 text-sm">
                         <div className="flex justify-between">
                           <span className="text-white/70">WiFi</span>
-                          <span className="text-white font-medium">-{formatCurrency(property.wifiBill)}</span>
+                          <span className="text-white font-medium">-{formatCurrency(computedWifi)}</span>
                         </div>
                         <div className="flex justify-between">
                           <span className="text-white/70">Utilities</span>
-                          <span className="text-white font-medium">-{formatCurrency(property.utilitiesBill)}</span>
+                          <span className="text-white font-medium">-{formatCurrency(computedUtilities)}</span>
                         </div>
                         <div className="flex justify-between">
                           <span className="text-white/70">Lawn & Driveway</span>
-                          <span className="text-white font-medium">-{formatCurrency(property.lawnDriveway)}</span>
+                          <span className="text-white font-medium">-{formatCurrency(computedLawn)}</span>
                         </div>
                         <div className="flex justify-between">
                           <span className="text-white/70">Property Taxes</span>
-                          <span className="text-white font-medium" data-testid="text-prop-taxes">-{formatCurrency(property.propertyTaxes)}</span>
+                          <span className="text-white font-medium" data-testid="text-prop-taxes">-{formatCurrency(computedTaxes)}</span>
                         </div>
                       </div>
                     </div>
@@ -443,8 +480,8 @@ export default function PropertyDetails() {
                     <div className="border-b border-white/10 pb-3">
                       <div className="flex justify-between text-sm font-semibold">
                         <span className="text-white/90">NOI (Pre-Financing)</span>
-                        <span className={`${(property.noiPreFinancing ?? 0) >= 0 ? 'text-emerald-400' : 'text-red-400'}`} data-testid="text-noi-pre">
-                          {formatCurrency(property.noiPreFinancing)}
+                        <span className={`${computedNoiPre >= 0 ? 'text-emerald-400' : 'text-red-400'}`} data-testid="text-noi-pre">
+                          {formatCurrency(computedNoiPre)}
                         </span>
                       </div>
                     </div>
@@ -453,12 +490,12 @@ export default function PropertyDetails() {
                       <p className="text-primary-foreground/60 text-xs font-medium uppercase tracking-wider mb-2">Financing</p>
                       <div className="space-y-1.5 text-sm">
                         <div className="flex justify-between">
-                          <span className="text-white/70">Mortgage ({property.mortgageRate}% / 30yr)</span>
-                          <span className="text-white font-medium" data-testid="text-mortgage">-{formatCurrency(property.annualMortgage)}/yr</span>
+                          <span className="text-white/70">Mortgage ({computedMortgageRate}% / 30yr)</span>
+                          <span className="text-white font-medium" data-testid="text-mortgage">-{formatCurrency(computedMortgage)}/yr</span>
                         </div>
                         <div className="flex justify-between text-xs text-white/40">
                           <span>75% LTV of {formatCurrency(property.listingPrice)}</span>
-                          <span>{formatCurrency(Math.round(property.listingPrice * 0.75))} loan</span>
+                          <span>{formatCurrency(loanAmount)} loan</span>
                         </div>
                       </div>
                     </div>
@@ -466,8 +503,8 @@ export default function PropertyDetails() {
                     <div className="border-b border-white/10 pb-3">
                       <div className="flex justify-between text-sm font-semibold">
                         <span className="text-white/90">NOI (Post-Financing)</span>
-                        <span className={`${(property.noiPostFinancing ?? 0) >= 0 ? 'text-emerald-400' : 'text-red-400'}`} data-testid="text-noi-post">
-                          {formatCurrency(property.noiPostFinancing)}
+                        <span className={`${computedNoiPost >= 0 ? 'text-emerald-400' : 'text-red-400'}`} data-testid="text-noi-post">
+                          {formatCurrency(computedNoiPost)}
                         </span>
                       </div>
                     </div>
@@ -475,12 +512,12 @@ export default function PropertyDetails() {
                     <div className="bg-white/10 rounded-2xl p-4 backdrop-blur-sm border border-white/5">
                       <div className="flex justify-between text-xs text-white/50 mb-2">
                         <span>Down Payment (25%)</span>
-                        <span data-testid="text-down-payment">{formatCurrency(property.downPayment)}</span>
+                        <span data-testid="text-down-payment">{formatCurrency(computedDown)}</span>
                       </div>
                       <p className="text-primary-foreground/80 text-sm font-medium uppercase tracking-wider mb-1">Cash on Cash Return</p>
                       <div className="flex items-baseline gap-2">
-                        <p className={`text-3xl font-display font-bold ${Number(property.cashOnCashReturn) > 0 ? 'text-emerald-400' : 'text-red-400'}`} data-testid="text-coc-return">
-                          {formatPercent(property.cashOnCashReturn)}
+                        <p className={`text-3xl font-display font-bold ${computedCoC > 0 ? 'text-emerald-400' : 'text-red-400'}`} data-testid="text-coc-return">
+                          {formatPercent(computedCoC)}
                         </p>
                         <span className="text-white/50 text-sm font-medium">estimated</span>
                       </div>
