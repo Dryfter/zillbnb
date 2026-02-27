@@ -22,9 +22,10 @@ interface SaveButtonProps {
   };
   source?: string;
   className?: string;
+  variant?: "icon" | "button";
 }
 
-export function SaveButton({ property, source = "dashboard", className = "" }: SaveButtonProps) {
+export function SaveButton({ property, source = "dashboard", className = "", variant = "icon" }: SaveButtonProps) {
   const { isAuthenticated } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -32,10 +33,10 @@ export function SaveButton({ property, source = "dashboard", className = "" }: S
   const { data: checkData } = useQuery({
     queryKey: ["/api/saved/check", property.id],
     queryFn: async () => {
-      if (!property.id) return { saved: false };
+      if (!property.id) return { saved: false, savedId: null };
       const res = await fetch(`/api/saved/check/${property.id}`, { credentials: "include" });
-      if (!res.ok) return { saved: false };
-      return res.json() as Promise<{ saved: boolean }>;
+      if (!res.ok) return { saved: false, savedId: null };
+      return res.json() as Promise<{ saved: boolean; savedId: number | null }>;
     },
     enabled: isAuthenticated && !!property.id,
   });
@@ -70,7 +71,22 @@ export function SaveButton({ property, source = "dashboard", className = "" }: S
     },
   });
 
+  const unsaveMutation = useMutation({
+    mutationFn: async (savedId: number) => {
+      await apiRequest("DELETE", `/api/saved/${savedId}`);
+    },
+    onSuccess: () => {
+      toast({ title: "Removed", description: `${property.address} removed from your saved list.` });
+      queryClient.invalidateQueries({ queryKey: ["/api/saved"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/saved/check", property.id] });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to remove property.", variant: "destructive" });
+    },
+  });
+
   const isSaved = checkData?.saved;
+  const isPending = saveMutation.isPending || unsaveMutation.isPending;
 
   const handleClick = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -79,18 +95,45 @@ export function SaveButton({ property, source = "dashboard", className = "" }: S
       window.location.href = "/api/login";
       return;
     }
-    if (!isSaved) {
+    if (isSaved && checkData?.savedId) {
+      unsaveMutation.mutate(checkData.savedId);
+    } else if (!isSaved) {
       saveMutation.mutate();
     }
   };
 
+  if (variant === "button") {
+    return (
+      <button
+        onClick={handleClick}
+        disabled={isPending}
+        className={`inline-flex items-center gap-2 px-4 py-2 rounded-full border text-sm font-medium transition-all duration-200 ${
+          isSaved
+            ? "bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-950/50"
+            : "bg-card border-border text-foreground hover:bg-accent"
+        } ${className}`}
+        data-testid={`button-save-${property.id || "custom"}`}
+        title={isSaved ? "Remove from saved" : isAuthenticated ? "Save property" : "Sign in to save"}
+      >
+        <Heart
+          className={`h-4 w-4 transition-colors ${
+            isSaved
+              ? "fill-red-500 text-red-500"
+              : "text-muted-foreground"
+          }`}
+        />
+        {isSaved ? "Saved" : "Save"}
+      </button>
+    );
+  }
+
   return (
     <button
       onClick={handleClick}
-      disabled={saveMutation.isPending || isSaved}
+      disabled={isPending}
       className={`transition-all duration-200 ${className}`}
       data-testid={`button-save-${property.id || "custom"}`}
-      title={isSaved ? "Saved" : isAuthenticated ? "Save property" : "Sign in to save"}
+      title={isSaved ? "Remove from saved" : isAuthenticated ? "Save property" : "Sign in to save"}
     >
       <Heart
         className={`h-5 w-5 transition-colors ${

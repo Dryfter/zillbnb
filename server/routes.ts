@@ -523,10 +523,10 @@ export async function registerRoutes(
     try {
       const userId = req.user.claims.sub;
       const propertyId = Number(req.params.propertyId);
-      const saved = await storage.isSaved(userId, propertyId);
-      res.json({ saved });
+      const record = await storage.getSavedByPropertyId(userId, propertyId);
+      res.json({ saved: !!record, savedId: record?.id ?? null });
     } catch (err) {
-      res.json({ saved: false });
+      res.json({ saved: false, savedId: null });
     }
   });
 

@@ -10,6 +10,7 @@ import {
   Trash2, Pencil, BarChart3, TrendingUp, DollarSign, Activity,
   BedDouble, Bath, Ruler, Calendar, Home, ExternalLink, Info, Trees, ScrollText
 } from "lucide-react";
+import { SaveButton } from "@/components/properties/SaveButton";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   AlertDialog,
@@ -147,6 +148,7 @@ export default function PropertyDetails() {
         </div>
         
         <div className="flex items-center gap-3 flex-wrap">
+          <SaveButton property={property} source="detail" variant="button" />
           {listingUrl && (
             <a href={listingUrl} target="_blank" rel="noopener noreferrer">
               <Button variant="outline" className="rounded-full gap-2" data-testid="button-view-listing">

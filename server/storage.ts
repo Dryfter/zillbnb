@@ -14,6 +14,7 @@ export interface IStorage {
   saveProperty(data: InsertSavedProperty): Promise<SavedProperty>;
   unsaveProperty(userId: string, savedPropertyId: number): Promise<void>;
   isSaved(userId: string, propertyId: number): Promise<boolean>;
+  getSavedByPropertyId(userId: string, propertyId: number): Promise<SavedProperty | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -72,6 +73,13 @@ export class DatabaseStorage implements IStorage {
       and(eq(savedProperties.userId, userId), eq(savedProperties.propertyId, propertyId))
     );
     return !!row;
+  }
+
+  async getSavedByPropertyId(userId: string, propertyId: number): Promise<SavedProperty | undefined> {
+    const [row] = await db.select().from(savedProperties).where(
+      and(eq(savedProperties.userId, userId), eq(savedProperties.propertyId, propertyId))
+    );
+    return row;
   }
 }
 
