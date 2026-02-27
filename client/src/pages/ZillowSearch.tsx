@@ -105,6 +105,24 @@ export default function ZillowSearch() {
         </div>
       )}
 
+      {activeSearch && !isLoading && !isFetching && results.length === 0 && !error && (
+        <div className="flex flex-col items-center justify-center py-16 text-center" data-testid="text-no-results">
+          <div className="h-16 w-16 bg-amber-500/10 rounded-full flex items-center justify-center mb-5">
+            <Search className="h-8 w-8 text-amber-500/60" />
+          </div>
+          <h3 className="text-lg font-display font-bold mb-2">No properties found</h3>
+          <p className="text-muted-foreground max-w-md mb-4">
+            No single-family homes for sale were found for "<span className="font-medium text-foreground">{activeSearch}</span>".
+          </p>
+          <div className="bg-muted/50 rounded-xl p-4 text-sm text-muted-foreground max-w-sm space-y-1.5">
+            <p className="font-medium text-foreground text-xs uppercase tracking-wider mb-2">Search tips</p>
+            <p>Use format: <span className="font-medium text-foreground">City, ST</span> (e.g. Portland, ME)</p>
+            <p>Or try a <span className="font-medium text-foreground">ZIP code</span> (e.g. 04101)</p>
+            <p>Full state names work too (e.g. Portland, Maine)</p>
+          </div>
+        </div>
+      )}
+
       {results.length > 0 && (
         <>
           <div className="flex items-center justify-between mb-4">
