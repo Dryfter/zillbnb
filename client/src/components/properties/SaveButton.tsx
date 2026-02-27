@@ -22,7 +22,7 @@ interface SaveButtonProps {
   };
   source?: string;
   className?: string;
-  variant?: "icon" | "button";
+  variant?: "icon" | "button" | "prominent";
 }
 
 export function SaveButton({ property, source = "dashboard", className = "", variant = "icon" }: SaveButtonProps) {
@@ -101,6 +101,31 @@ export function SaveButton({ property, source = "dashboard", className = "", var
       saveMutation.mutate();
     }
   };
+
+  if (variant === "prominent") {
+    return (
+      <button
+        onClick={handleClick}
+        disabled={isPending}
+        className={`w-full flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-full font-semibold text-base transition-all duration-200 shadow-lg ${
+          isSaved
+            ? "bg-white/20 text-white border border-white/20 hover:bg-white/30"
+            : "bg-white text-black hover:bg-white/90 active:scale-[0.98]"
+        } ${className}`}
+        data-testid={`button-save-${property.id || "custom"}`}
+        title={isSaved ? "Remove from saved" : isAuthenticated ? "Save to your shortlist" : "Sign in to save"}
+      >
+        <Heart
+          className={`h-5 w-5 transition-colors ${
+            isSaved
+              ? "fill-red-400 text-red-400"
+              : "text-black/70"
+          }`}
+        />
+        {isSaved ? "Saved to Shortlist" : "Save to Shortlist"}
+      </button>
+    );
+  }
 
   if (variant === "button") {
     return (

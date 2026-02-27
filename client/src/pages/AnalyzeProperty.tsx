@@ -316,26 +316,6 @@ export default function AnalyzeProperty() {
                         <p className="text-2xl font-bold" data-testid="text-result-price">{formatCurrency(result.listingPrice)}</p>
                       </div>
                     </div>
-                    <div className="mb-6">
-                      <SaveButton
-                        property={{
-                          address,
-                          city,
-                          state,
-                          zip: zip || null,
-                          listingPrice: result.listingPrice,
-                          bedrooms: bedsNum || null,
-                          bathrooms: bathrooms ? Number(bathrooms) : null,
-                          imageUrl: result.imageUrl,
-                          listingUrl: result.listingUrl,
-                          estimatedAnnualRevenue: result.annualRevenue,
-                          cashOnCashReturn: result.cashOnCashReturn,
-                        }}
-                        source="analyze"
-                        variant="button"
-                      />
-                    </div>
-
                   {result.vacationMarket.isVacationMarket ? (
                     <div className="flex items-center gap-2 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400 px-4 py-2.5 rounded-xl text-sm mb-6" data-testid="badge-vacation-market">
                       <Mountain className="h-4 w-4 shrink-0" />
@@ -462,6 +442,24 @@ export default function AnalyzeProperty() {
                         </p>
                       </div>
                     </div>
+
+                    <SaveButton
+                      property={{
+                        address,
+                        city,
+                        state,
+                        zip: zip || null,
+                        listingPrice: result.listingPrice,
+                        bedrooms: bedsNum || null,
+                        bathrooms: bathrooms ? Number(bathrooms) : null,
+                        imageUrl: result.imageUrl,
+                        listingUrl: result.listingUrl,
+                        estimatedAnnualRevenue: result.annualRevenue,
+                        cashOnCashReturn: result.cashOnCashReturn,
+                      }}
+                      source="analyze"
+                      variant="prominent"
+                    />
                   </div>
                 </div>
               </motion.div>
