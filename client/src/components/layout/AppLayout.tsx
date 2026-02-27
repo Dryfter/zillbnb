@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { BarChart3, Search, Heart, LogIn, LogOut, User } from "lucide-react";
+import { BarChart3, Search, Heart, LogIn, LogOut, User, Home } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 
@@ -99,15 +99,46 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12 pb-24 sm:pb-8">
         {children}
       </main>
       
-      <footer className="border-t py-8 mt-auto">
+      <footer className="border-t py-8 mt-auto hidden sm:block">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-sm text-muted-foreground">
           <p>ZillBNB - Short-term rental investment analysis.</p>
         </div>
       </footer>
+
+      <nav className="sm:hidden fixed bottom-0 left-0 right-0 z-50 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 border-t border-border/40" data-testid="nav-mobile">
+        <div className="flex items-center justify-around h-16 px-2">
+          <Link href="/">
+            <span className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${location === "/" ? "text-primary" : "text-muted-foreground"}`} data-testid="nav-mobile-dashboard">
+              <Home className="h-5 w-5" />
+              <span className="text-[10px] font-medium">Dashboard</span>
+            </span>
+          </Link>
+          <Link href="/analyze">
+            <span className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${location === "/analyze" ? "text-primary" : "text-muted-foreground"}`} data-testid="nav-mobile-analyze">
+              <BarChart3 className="h-5 w-5" />
+              <span className="text-[10px] font-medium">Analyze</span>
+            </span>
+          </Link>
+          <Link href="/search">
+            <span className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${location === "/search" ? "text-primary" : "text-muted-foreground"}`} data-testid="nav-mobile-search">
+              <Search className="h-5 w-5" />
+              <span className="text-[10px] font-medium">Search</span>
+            </span>
+          </Link>
+          {isAuthenticated && (
+            <Link href="/saved">
+              <span className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${location === "/saved" ? "text-primary" : "text-muted-foreground"}`} data-testid="nav-mobile-saved">
+                <Heart className="h-5 w-5" />
+                <span className="text-[10px] font-medium">Saved</span>
+              </span>
+            </Link>
+          )}
+        </div>
+      </nav>
     </div>
   );
 }
