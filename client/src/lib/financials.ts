@@ -58,9 +58,10 @@ export function estimateRevenue(bedrooms: number, listingPrice: number, city?: s
   else qualMod = 1.10;
 
   let lowPriceMod = 1.0;
-  if (listingPrice < 100000) lowPriceMod = 0.70;
-  else if (listingPrice < 150000) lowPriceMod = 0.80;
-  else if (listingPrice < 200000) lowPriceMod = 0.90;
+  if (listingPrice < 100000) lowPriceMod = 0.50;
+  else if (listingPrice < 150000) lowPriceMod = 0.60;
+  else if (listingPrice < 200000) lowPriceMod = 0.75;
+  else if (listingPrice < 250000) lowPriceMod = 0.85;
 
   let vacMod = 1.0;
   if (city) {
