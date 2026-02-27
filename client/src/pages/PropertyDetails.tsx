@@ -324,13 +324,19 @@ export default function PropertyDetails() {
                     <h4 className="font-semibold text-foreground">How estimates are calculated</h4>
                     <div className="space-y-2 text-muted-foreground leading-relaxed">
                       <p>
-                        <strong className="text-foreground">Annual Revenue:</strong> Estimated using AirDNA Rentalizer data when available. When AirDNA data is unavailable, a heuristic model is used: nightly rate of $80 + ($40 per bedroom), applied over 365 days at an estimated 55-70% occupancy rate.
+                        <strong className="text-foreground">Annual Revenue:</strong> Estimated using AirDNA Rentalizer data when available. When unavailable, a heuristic model is used: nightly rate of $80 + ($40/bedroom) over 365 days at 55-70% occupancy.
                       </p>
                       <p>
-                        <strong className="text-foreground">Operating Expenses:</strong> Estimated at 40% of gross revenue. This covers property management, cleaning, supplies, maintenance, insurance, and utilities.
+                        <strong className="text-foreground">Variable Costs:</strong> Property management at 15% of revenue, plus cleaning & local management at $350/mo.
                       </p>
                       <p>
-                        <strong className="text-foreground">Cash on Cash Return:</strong> Net Operating Income (Revenue - Expenses) divided by total cash invested. Cash invested assumes a 20% down payment plus 3% closing costs (23% of listing price).
+                        <strong className="text-foreground">Fixed Costs:</strong> WiFi ($85/mo), utilities ($600/mo), lawn & driveway ($350/mo), and property taxes at 1.83% of listing price annually.
+                      </p>
+                      <p>
+                        <strong className="text-foreground">Mortgage:</strong> 75% loan-to-value at current market rate (7.0%), 30-year fixed. Monthly payment calculated using standard amortization.
+                      </p>
+                      <p>
+                        <strong className="text-foreground">Cash on Cash Return:</strong> NOI post-financing divided by down payment (25% of listing price).
                       </p>
                     </div>
                     <p className="text-xs text-muted-foreground/70 border-t pt-2">
@@ -379,47 +385,104 @@ export default function PropertyDetails() {
                   key="analyzed"
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="space-y-8 relative z-10"
+                  className="space-y-6 relative z-10"
                 >
-                  <div className="space-y-5">
-                    <div className="flex justify-between items-end border-b border-white/10 pb-4">
-                      <div>
-                        <p className="text-primary-foreground/60 text-sm font-medium uppercase tracking-wider mb-1">Est. Annual Revenue</p>
-                        <p className="text-3xl font-bold text-white" data-testid="text-annual-revenue">{formatCurrency(property.estimatedAnnualRevenue)}</p>
+                  <div className="space-y-4">
+                    <div className="border-b border-white/10 pb-3">
+                      <div className="flex justify-between items-end">
+                        <p className="text-primary-foreground/60 text-sm font-medium uppercase tracking-wider">Rental Revenue</p>
+                        <TrendingUp className="h-4 w-4 text-emerald-400" />
                       </div>
-                      <TrendingUp className="h-6 w-6 text-emerald-400 mb-1" />
-                    </div>
-                    
-                    <div className="flex justify-between items-end border-b border-white/10 pb-4">
-                      <div>
-                        <p className="text-primary-foreground/60 text-sm font-medium uppercase tracking-wider mb-1">Est. Operating Expenses</p>
-                        <p className="text-2xl font-semibold text-white" data-testid="text-expenses">{formatCurrency(property.estimatedOperatingExpenses)}</p>
-                      </div>
-                      <DollarSign className="h-5 w-5 text-white/40 mb-1" />
-                    </div>
-
-                    {property.averageDailyRate && Number(property.averageDailyRate) > 0 && (
-                      <div className="grid grid-cols-2 gap-4 border-b border-white/10 pb-4">
-                        <div>
-                          <p className="text-primary-foreground/60 text-xs font-medium uppercase tracking-wider mb-1">Avg Daily Rate</p>
-                          <p className="text-xl font-semibold text-white" data-testid="text-adr">{formatCurrency(Number(property.averageDailyRate))}</p>
+                      <p className="text-2xl font-bold text-white mt-1" data-testid="text-annual-revenue">{formatCurrency(property.estimatedAnnualRevenue)}</p>
+                      {property.averageDailyRate && Number(property.averageDailyRate) > 0 && (
+                        <div className="flex gap-4 mt-1.5">
+                          <span className="text-xs text-white/50" data-testid="text-adr">ADR: {formatCurrency(Number(property.averageDailyRate))}</span>
+                          {property.occupancyRate && Number(property.occupancyRate) > 0 && (
+                            <span className="text-xs text-white/50" data-testid="text-occupancy">Occ: {formatPercent(property.occupancyRate)}</span>
+                          )}
                         </div>
-                        {property.occupancyRate && Number(property.occupancyRate) > 0 && (
-                          <div>
-                            <p className="text-primary-foreground/60 text-xs font-medium uppercase tracking-wider mb-1">Occupancy</p>
-                            <p className="text-xl font-semibold text-white" data-testid="text-occupancy">{formatPercent(property.occupancyRate)}</p>
-                          </div>
-                        )}
-                      </div>
-                    )}
+                      )}
+                    </div>
 
-                    <div className="bg-white/10 rounded-2xl p-5 backdrop-blur-sm border border-white/5">
-                      <p className="text-primary-foreground/80 text-sm font-medium uppercase tracking-wider mb-2">Cash on Cash Return</p>
+                    <div className="border-b border-white/10 pb-3">
+                      <p className="text-primary-foreground/60 text-xs font-medium uppercase tracking-wider mb-2">Variable Costs</p>
+                      <div className="space-y-1.5 text-sm">
+                        <div className="flex justify-between">
+                          <span className="text-white/70">Property Mgmt (15%)</span>
+                          <span className="text-white font-medium" data-testid="text-pm-fees">-{formatCurrency(property.propertyMgmtFees)}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-white/70">Cleaning & Local Mgmt</span>
+                          <span className="text-white font-medium" data-testid="text-cleaning">-{formatCurrency(property.cleaningFees)}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="border-b border-white/10 pb-3">
+                      <p className="text-primary-foreground/60 text-xs font-medium uppercase tracking-wider mb-2">Fixed Costs</p>
+                      <div className="space-y-1.5 text-sm">
+                        <div className="flex justify-between">
+                          <span className="text-white/70">WiFi</span>
+                          <span className="text-white font-medium">-{formatCurrency(property.wifiBill)}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-white/70">Utilities</span>
+                          <span className="text-white font-medium">-{formatCurrency(property.utilitiesBill)}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-white/70">Lawn & Driveway</span>
+                          <span className="text-white font-medium">-{formatCurrency(property.lawnDriveway)}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-white/70">Property Taxes</span>
+                          <span className="text-white font-medium" data-testid="text-prop-taxes">-{formatCurrency(property.propertyTaxes)}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="border-b border-white/10 pb-3">
+                      <div className="flex justify-between text-sm font-semibold">
+                        <span className="text-white/90">NOI (Pre-Financing)</span>
+                        <span className={`${(property.noiPreFinancing ?? 0) >= 0 ? 'text-emerald-400' : 'text-red-400'}`} data-testid="text-noi-pre">
+                          {formatCurrency(property.noiPreFinancing)}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="border-b border-white/10 pb-3">
+                      <p className="text-primary-foreground/60 text-xs font-medium uppercase tracking-wider mb-2">Financing</p>
+                      <div className="space-y-1.5 text-sm">
+                        <div className="flex justify-between">
+                          <span className="text-white/70">Mortgage ({property.mortgageRate}% / 30yr)</span>
+                          <span className="text-white font-medium" data-testid="text-mortgage">-{formatCurrency(property.annualMortgage)}/yr</span>
+                        </div>
+                        <div className="flex justify-between text-xs text-white/40">
+                          <span>75% LTV of {formatCurrency(property.listingPrice)}</span>
+                          <span>{formatCurrency(Math.round(property.listingPrice * 0.75))} loan</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="border-b border-white/10 pb-3">
+                      <div className="flex justify-between text-sm font-semibold">
+                        <span className="text-white/90">NOI (Post-Financing)</span>
+                        <span className={`${(property.noiPostFinancing ?? 0) >= 0 ? 'text-emerald-400' : 'text-red-400'}`} data-testid="text-noi-post">
+                          {formatCurrency(property.noiPostFinancing)}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="bg-white/10 rounded-2xl p-4 backdrop-blur-sm border border-white/5">
+                      <div className="flex justify-between text-xs text-white/50 mb-2">
+                        <span>Down Payment (25%)</span>
+                        <span data-testid="text-down-payment">{formatCurrency(property.downPayment)}</span>
+                      </div>
+                      <p className="text-primary-foreground/80 text-sm font-medium uppercase tracking-wider mb-1">Cash on Cash Return</p>
                       <div className="flex items-baseline gap-2">
-                        <p className={`text-4xl font-display font-bold ${Number(property.cashOnCashReturn) > 5 ? 'text-emerald-400' : 'text-white'}`} data-testid="text-coc-return">
+                        <p className={`text-3xl font-display font-bold ${Number(property.cashOnCashReturn) > 0 ? 'text-emerald-400' : 'text-red-400'}`} data-testid="text-coc-return">
                           {formatPercent(property.cashOnCashReturn)}
                         </p>
-                        <span className="text-white/50 text-sm font-medium mb-1">estimated</span>
+                        <span className="text-white/50 text-sm font-medium">estimated</span>
                       </div>
                     </div>
                   </div>

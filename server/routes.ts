@@ -16,6 +16,24 @@ function delay(ms: number) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
+const PROPERTY_TAX_RATE = 0.0183;
+const MORTGAGE_RATE = 7.0;
+const MORTGAGE_TERM_YEARS = 30;
+const LTV_RATIO = 0.75;
+const PM_FEE_RATE = 0.15;
+const MONTHLY_CLEANING = 350;
+const MONTHLY_WIFI = 85;
+const MONTHLY_UTILITIES = 600;
+const MONTHLY_LAWN = 350;
+
+function calculateMonthlyMortgage(principal: number, annualRate: number, years: number): number {
+  const monthlyRate = annualRate / 100 / 12;
+  const numPayments = years * 12;
+  if (monthlyRate === 0) return principal / numPayments;
+  return principal * (monthlyRate * Math.pow(1 + monthlyRate, numPayments)) /
+    (Math.pow(1 + monthlyRate, numPayments) - 1);
+}
+
 async function analyzeProperty(propertyId: number) {
   const property = await storage.getProperty(propertyId);
   if (!property) return;
@@ -34,22 +52,56 @@ async function analyzeProperty(propertyId: number) {
     estimate = getFallbackEstimate(property.listingPrice, bedrooms);
   }
 
-  const estimatedOperatingExpenses = Math.floor(estimate.annualRevenue * 0.40);
-  const cashInvested = property.listingPrice * 0.23;
-  const netOperatingIncome = estimate.annualRevenue - estimatedOperatingExpenses;
+  const annualRevenue = estimate.annualRevenue;
+  const price = property.listingPrice;
+
+  const propertyMgmtFees = Math.round(annualRevenue * PM_FEE_RATE);
+  const cleaningFees = MONTHLY_CLEANING * 12;
+  const totalVariableCosts = propertyMgmtFees + cleaningFees;
+
+  const wifiBill = MONTHLY_WIFI * 12;
+  const utilitiesBill = MONTHLY_UTILITIES * 12;
+  const lawnDriveway = MONTHLY_LAWN * 12;
+  const propertyTaxes = Math.round(price * PROPERTY_TAX_RATE);
+  const insuranceBill = 0;
+  const totalFixedCosts = wifiBill + utilitiesBill + lawnDriveway + propertyTaxes + insuranceBill;
+
+  const totalOperatingExpenses = totalVariableCosts + totalFixedCosts;
+
+  const noiPreFinancing = annualRevenue - totalOperatingExpenses;
+
+  const loanAmount = Math.round(price * LTV_RATIO);
+  const monthlyMortgagePayment = calculateMonthlyMortgage(loanAmount, MORTGAGE_RATE, MORTGAGE_TERM_YEARS);
+  const annualMortgage = Math.round(monthlyMortgagePayment * 12);
+
+  const noiPostFinancing = noiPreFinancing - annualMortgage;
+
+  const downPayment = Math.round(price * (1 - LTV_RATIO));
 
   let cashOnCashReturn = "0.00";
-  if (cashInvested > 0) {
-    cashOnCashReturn = ((netOperatingIncome / cashInvested) * 100).toFixed(2);
+  if (downPayment > 0) {
+    cashOnCashReturn = ((noiPostFinancing / downPayment) * 100).toFixed(2);
   }
 
   await storage.updateProperty(propertyId, {
     isAnalyzed: true,
-    estimatedAnnualRevenue: estimate.annualRevenue,
-    estimatedOperatingExpenses,
+    estimatedAnnualRevenue: annualRevenue,
+    estimatedOperatingExpenses: totalOperatingExpenses,
     cashOnCashReturn,
     averageDailyRate: estimate.averageDailyRate.toFixed(2),
     occupancyRate: estimate.occupancyRate.toFixed(2),
+    propertyMgmtFees,
+    cleaningFees,
+    wifiBill,
+    utilitiesBill,
+    lawnDriveway,
+    propertyTaxes,
+    insuranceBill,
+    annualMortgage,
+    downPayment,
+    noiPreFinancing,
+    noiPostFinancing,
+    mortgageRate: MORTGAGE_RATE.toFixed(2),
   });
 }
 

@@ -28,6 +28,18 @@ export const properties = pgTable("properties", {
   cashOnCashReturn: numeric("cash_on_cash_return", { precision: 5, scale: 2 }),
   averageDailyRate: numeric("average_daily_rate", { precision: 7, scale: 2 }),
   occupancyRate: numeric("occupancy_rate", { precision: 5, scale: 2 }),
+  propertyMgmtFees: integer("property_mgmt_fees"),
+  cleaningFees: integer("cleaning_fees"),
+  wifiBill: integer("wifi_bill"),
+  utilitiesBill: integer("utilities_bill"),
+  lawnDriveway: integer("lawn_driveway"),
+  propertyTaxes: integer("property_taxes"),
+  insuranceBill: integer("insurance_bill"),
+  annualMortgage: integer("annual_mortgage"),
+  downPayment: integer("down_payment"),
+  noiPreFinancing: integer("noi_pre_financing"),
+  noiPostFinancing: integer("noi_post_financing"),
+  mortgageRate: numeric("mortgage_rate", { precision: 4, scale: 2 }),
 
   createdAt: timestamp("created_at").defaultNow(),
 });
@@ -41,6 +53,18 @@ export const insertPropertySchema = createInsertSchema(properties).omit({
   cashOnCashReturn: true,
   averageDailyRate: true,
   occupancyRate: true,
+  propertyMgmtFees: true,
+  cleaningFees: true,
+  wifiBill: true,
+  utilitiesBill: true,
+  lawnDriveway: true,
+  propertyTaxes: true,
+  insuranceBill: true,
+  annualMortgage: true,
+  downPayment: true,
+  noiPreFinancing: true,
+  noiPostFinancing: true,
+  mortgageRate: true,
 });
 
 export type Property = typeof properties.$inferSelect;
